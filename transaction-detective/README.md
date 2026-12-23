@@ -1,46 +1,27 @@
-# Transaction detective
+# Following 128 million USDC
 
-## The problem
+*December 23, 2026*
 
-Take real Ethereum transactions and work out who called whom, where the money went and what permission made it possible. A block explorer shows the results, but not always who gave each order.
+Today I followed someone else's money. A wallet put [128 million USDC into Aave](https://etherscan.io/tx/0x8c8b62171cff85971cd7484e58ebc2d90d4fbdf03445f17cf1c8d9efbfa8704b) and paid about one cent in fees. I wanted to know how that money really moved: who gave each order, and who was allowed to.
 
-## How I approached it
+I got it wrong at first. I saw something come back to the wallet and thought it was the USDC. It wasn't. It was another token, aEthUSDC, a kind of receipt for the deposit. The USDC itself was sitting in a different contract, and it wasn't even the one the wallet had called.
 
-I started with a [128 million USDC deposit into Aave](https://etherscan.io/tx/0x8c8b62171cff85971cd7484e58ebc2d90d4fbdf03445f17cf1c8d9efbfa8704b), using Etherscan and Claude as a coach that asked me questions.
+Then I got lost in the Logs tab on Etherscan, reading it as if it were a list of calls. Logs only announce what happened. They don't tell you who asked for it. I had Claude coaching me with questions, and what finally made it click was thinking of a direct debit. I tell my bank that the gym can charge me, and later the gym asks the bank for the money. Here the wallet is me, the USDC contract is the bank and Aave is the gym.
 
-I got two things wrong at first. I thought the USDC had come back to the wallet, when what came back was a different token, a receipt for the deposit. I also read the Logs tab as a list of calls, but logs only announce what happened, not who asked for it.
+After that I started writing every transaction as "X tells Y: do this". This is [a deposit I hadn't seen before](https://etherscan.io/tx/0x690a70921bf72fc774a4592cf1584f9eb8cdd5660347cb1622c01a19f7bf2201):
 
-What worked was writing every step as "X tells Y: do this", and one rule: a normal wallet makes a single call per transaction, shown in the "To" field. Contracts make all the others.
+> The wallet tells PT-sUSDE: the pool can take 207,860 from me.
+>
+> The wallet tells the pool: deposit them.
+>
+> The pool tells PT-sUSDE: move them to the aEthPT contract.
+>
+> The pool tells aEthPT: create the receipt for the wallet.
 
-## How I solved it
+That first line is the one that stayed with me. When an app asks you to approve USDC, nothing moves when you sign. But from then on, that contract can move your tokens without asking you again, and the amount can be unlimited. The wallet with the 128 million had [approved Aave in January](https://etherscan.io/tx/0x6c48f5b0143c7ec85b5746f3b0708e853abaf71b011c31419ce85122e03f88e8), with no limit, and made this deposit in May. Four months later the permission was still active. It has no expiry date.
 
-To finish, I traced [a deposit I hadn't seen before](https://etherscan.io/tx/0x690a70921bf72fc774a4592cf1584f9eb8cdd5660347cb1622c01a19f7bf2201), of about 207,860 PT-sUSDE:
+So what would I do in my own app? If I launched it tomorrow, I'd ask for the exact amount. Nobody has a reason to trust me yet. For an established exchange with solid backing I see the case for unlimited: fewer signatures, fewer clicks, a better experience. But even a team you trust can ship a bug, and an unlimited approval exposes everything in your wallet to it.
 
-1. The wallet tells PT-sUSDE: "the pool can take this amount from me". This has to happen in an earlier transaction.
-2. The wallet tells the Aave pool: "deposit it".
-3. The pool tells PT-sUSDE: "move it from the wallet to the aEthPT contract".
-4. The pool tells the aEthPT contract: "create the same amount for the wallet", as a receipt.
+I also looked at what one of those bugs looks like. In 2022, Rari's lending pools lost about 80 million dollars, and I went through [one of the attack transactions](https://etherscan.io/tx/0xab486012f21be741c9e674ffda227e30518e8a1e37a5f1d58d0b0d41f6e76530). The contract sent the borrowed ETH first and wrote down the debt after. In between those two steps, the attacker called another function, `exitMarket`, and took their collateral back as if they owed nothing. The fix is mostly a matter of order: write down the debt, then send the money.
 
-I also traced [one of the 2022 Rari attack transactions](https://etherscan.io/tx/0xab486012f21be741c9e674ffda227e30518e8a1e37a5f1d58d0b0d41f6e76530). `borrow` sent the ETH before recording the debt, so the attacker called `exitMarket` in between and freed their collateral. The fix is to update your own records before you call anyone else.
-
-## What an approval really allows
-
-When an app asks you to approve USDC, you are giving another contract permission to move tokens out of your account, to a destination it chooses. That is why it matters who you give that permission to, and for how much. The amount can be unlimited.
-
-Nothing moves when you sign. But from then on, the contract can move your tokens without asking you again.
-
-### A real example
-
-I traced a wallet that [approved Aave](https://etherscan.io/tx/0x6c48f5b0143c7ec85b5746f3b0708e853abaf71b011c31419ce85122e03f88e8) in January 2026, with no limit. Four months later, it [deposited 128 million USDC](https://etherscan.io/tx/0x8c8b62171cff85971cd7484e58ebc2d90d4fbdf03445f17cf1c8d9efbfa8704b) using that same permission.
-
-The amount surprised me, but so did the time. The approval was still active, and nobody had to sign it again. An approval has no expiry date: it lasts until it is spent or the owner changes it.
-
-### Unlimited or exact?
-
-If I launched an app tomorrow, I would ask for the exact amount. My users would have no reason to trust me yet, so I shouldn't ask them for unlimited access to their tokens.
-
-For an established exchange with solid backing, I see the case for unlimited approvals. Users sign less, click less and don't have to keep renewing the permission, so trading is faster and the experience is better.
-
-Even a team you trust can ship a bug, and an unlimited approval exposes everything in your wallet to it.
-
-It is a design decision: how much convenience you offer, and how much trust you ask for in return.
+Next I want to write one of these permissions myself: a contract that gives an AI agent an allowance, with a limit it can't get around.
