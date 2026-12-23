@@ -4,5 +4,5 @@ I'm Agustin, a full stack engineer learning to build AI agents and apps that act
 
 | Project | Problem | Status |
 | --- | --- | --- |
-| [Transaction detective](transaction-detective) | Trace real token deposits, and an attack, to see who called whom | Done |
+| [Token approvals](token-approvals) | What you really allow when an app asks you to approve a token | Done |
 | [Piggy bank](piggy-bank) | Find and fix the bugs in a contract that holds other people's ETH | In progress |
