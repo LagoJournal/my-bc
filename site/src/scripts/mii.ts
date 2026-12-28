@@ -5,47 +5,74 @@
 import {
   AnimationMixer, Camera, ClampToEdgeWrapping, ColorManagement, DataTexture, DoubleSide, LinearFilter,
   LinearSRGBColorSpace, Mesh, MeshBasicMaterial, MeshMatcapMaterial, NoColorSpace, PerspectiveCamera,
-  PlaneGeometry, RepeatWrapping, Scene, ShaderMaterial, Vector2, WebGLRenderer, WebGLRenderTarget,
+  MeshStandardMaterial, PlaneGeometry, RepeatWrapping, Scene, ShaderMaterial, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget,
 } from 'three';
-import type { IUniform, Material, MeshStandardMaterial, WebGLProgramParametersWithUniforms } from 'three';
+import type { IUniform, Material, WebGLProgramParametersWithUniforms } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { makeHeadphones } from './headphones';
 import modelUrl from '../assets/mii/mii.glb?url';
 
-const PICTURE = { width: 1440, height: 760 };
-/** Below this width the text goes under the face. Matches the styles. */
-const STACKED = 900;
+/** How a picture of him is taken. Sizes are in units of the picture. */
+export interface Shot {
+  picture: { width: number; height: number };
+  /** Moves the picture to the right. Negative space on the left stays dark. */
+  shift?: number;
+  /** Below this page width the face fills the width at the top and the text goes under it. `across` is how much of the picture fits in it. */
+  stacked?: { below: number; across: number; most: number };
+  lens: number;
+  from: [number, number, number];
+  to: [number, number, number];
+  tilt: number;
+  near: number;
+  far: number;
+  /** Depth of the glasses, and how fast the blur grows around them. */
+  focus: number;
+  falloff: number;
+}
+
+/** The close up on the home. The width matches the styles. */
+export const CLOSE_UP: Shot = {
+  picture: { width: 1440, height: 760 },
+  stacked: { below: 900, across: 730, most: 0.86 },
+  lens: 9.6, from: [-1.7, 2.05, 5.6], to: [-0.4, 2.6, 0.35], tilt: -0.3, near: 4.6, far: 7.4,
+  focus: 0.355, falloff: 9,
+};
+
+/** The light on the picture. */
+export interface Light {
+  /** Where the lamp is, from his face: right, up, towards the viewer. */
+  lamp: [number, number, number];
+  /** Six colours, from the page's night to the brightest light, and the brightness of each. */
+  inks: Colour[];
+  stops: number[];
+  /** Strength of the lamp's glow in the air, and where it stands across the picture, from 0 to 1. */
+  haze?: number;
+  across?: number;
+}
+export type Colour = [number, number, number];
+
+export const COLD: Light = {
+  lamp: [0.9, 0.55, 0.55],
+  inks: [[0.0902, 0.1569, 0.1804], [0.1137, 0.2275, 0.2588], [0.2471, 0.498, 0.5333], [0.6431, 0.8235, 0.8235], [0.9333, 0.9647, 0.9373], [0.9843, 0.9922, 0.9647]],
+  stops: [0, 0.16, 0.42, 0.68, 0.88, 1],
+};
+
 const TURN = 0.02;
 
 /** Brightness goes in red and depth in green, because the ink comes later. */
-const toLight = /* glsl */ `
+export const toLight = /* glsl */ `
   outgoingLight = vec3(dot(outgoingLight, vec3(.45, .42, .13)), gl_FragCoord.z, 0.);
   #include <opaque_fragment>`;
 
-/** A ball lit by one lamp, up and to the right. The other side gets nothing. */
-function lamp() {
-  const size = 128;
-  const data = new Uint8Array(size * size * 4);
-  const to = [0.9, 0.55, 0.55].map((n) => n / Math.hypot(0.9, 0.55, 0.55));
-  for (let j = 0; j < size; j++) {
-    for (let i = 0; i < size; i++) {
-      let x = (i / size - 0.5) * 2;
-      let y = (j / size - 0.5) * 2;
-      const r = Math.hypot(x, y);
-      if (r > 0.999) [x, y] = [x / r, y / r];
-      const z = Math.sqrt(Math.max(0, 1 - x * x - y * y));
-      const facing = Math.max(0, x * to[0]! + y * to[1]! + z * to[2]!);
-      const value = Math.min(255, (255 / 1.4) * 1.25 * (0.05 + 1.02 * facing ** 1.7 + 0.25 * facing ** 14));
-      data.set([value, value, value, 255], (j * size + i) * 4);
-    }
-  }
-  const texture = new DataTexture(data, size, size);
-  texture.minFilter = texture.magFilter = LinearFilter;
-  texture.needsUpdate = true;
-  return texture;
-}
+/** One lamp on a rounded shape. The other side gets nothing. `uv` is where the surface faces, seen from the camera. */
+export const oneLamp = /* glsl */ `
+  vec2 facingAt = (uv - .5) / .495;
+  float facing = max(0., dot(vec3(facingAt, sqrt(max(0., 1. - dot(facingAt, facingAt)))), lampFrom));
+  float lamp = min(1.4, 1.25 * (.05 + 1.02 * pow(facing, 1.7) + .25 * pow(facing, 14.)));
+  outgoingLight = diffuseColor.rgb * lamp + max(lamp - 1., 0.) * .4;`;
 
 /** Film grain: random dots, softened a little so they clump like silver. Grey in alpha, colour in the rest. */
-function grain() {
+export function grain() {
   const size = 256;
   const layers = [0, 1, 2, 3].map(() => {
     const dots = Float32Array.from({ length: size * size }, () => Math.random() + Math.random() + Math.random() - 1.5);
@@ -69,9 +96,9 @@ function grain() {
   return texture;
 }
 
-const screenVertex = 'varying vec2 at; void main() { at = uv; gl_Position = vec4(position.xy, 0., 1.); }';
+export const screenVertex = 'varying vec2 at; void main() { at = uv; gl_Position = vec4(position.xy, 0., 1.); }';
 
-const blurShader = /* glsl */ `
+export const blurShader = /* glsl */ `
 varying vec2 at;
 uniform sampler2D picture;
 uniform vec2 along;
@@ -93,31 +120,38 @@ void main() {
 const focusShader = /* glsl */ `
 varying vec2 at;
 uniform sampler2D blur0, blur1, blur2, blur3, blur4;
-uniform float focus, open;
+uniform float focus, open, falloff;
 void main() {
   vec4 near = texture2D(blur2, at);
   float depth = near.g / max(near.a, .02);
-  float size = 1.3 + 14. * mix(1., clamp(abs(depth - focus) * 9. + open, 0., 1.), smoothstep(.1, .8, near.a));
+  float size = 1.3 + 14. * mix(1., clamp(abs(depth - focus) * falloff + open, 0., 1.), smoothstep(.1, .8, near.a));
   float a = texture2D(blur0, at).r, b = texture2D(blur1, at).r, c = near.r, d = texture2D(blur3, at).r, e = texture2D(blur4, at).r;
   float v = size < 3. ? mix(a, b, (size - 1.3) / 1.7) : size < 6. ? mix(b, c, (size - 3.) / 3.) : size < 10. ? mix(c, d, (size - 6.) / 4.) : mix(d, e, min((size - 10.) / 5., 1.));
-  gl_FragColor = vec4(v, 0, 0, 1);
+  gl_FragColor = vec4(v, near.a, 0, 1);
 }`;
 
 const filmShader = /* glsl */ `
 varying vec2 at;
 uniform sampler2D picture, glowSmall, glowLarge, noise;
 uniform vec2 shift, tile;
-uniform float fadeFrom, fadeTo;
+uniform float fadeFrom, fadeTo, haze, across, stops[6];
+uniform vec3 inks[6];
 float light(vec2 p) {
-  float v = texture2D(picture, p).r + (texture2D(glowSmall, p).r * .6 + texture2D(glowLarge, p).r) * .42;
+  vec2 seen = texture2D(picture, p).rg;
+  float v = seen.r + (texture2D(glowSmall, p).r * .6 + texture2D(glowLarge, p).r) * .42;
+  if (haze > 0.) {
+    // The lamp itself is never seen, only its glow in the air. He stands in front of most of it.
+    vec2 away = p - vec2(across, .66);
+    float broad = exp(-pow(away.x / .27, 2.) - pow(away.y / .60, 2.));
+    float core = exp(-pow(away.x / .10, 2.) - pow(away.y / .34, 2.));
+    v = v * (.36 + .5 * exp(-pow(away.x / .55, 2.))) + haze * ((broad + core) * .26 * (1. - .8 * seen.g) + core * .04);
+  }
   return pow(clamp(v, 0., 1.), .92) * smoothstep(fadeTo, fadeFrom, p.y);
 }
 vec3 ink(float v) {
-  vec3 c = mix(vec3(.0902, .1569, .1804), vec3(.1137, .2275, .2588), clamp(v / .16, 0., 1.));
-  c = mix(c, vec3(.2471, .4980, .5333), clamp((v - .16) / .26, 0., 1.));
-  c = mix(c, vec3(.6431, .8235, .8235), clamp((v - .42) / .26, 0., 1.));
-  c = mix(c, vec3(.9333, .9647, .9373), clamp((v - .68) / .20, 0., 1.));
-  return mix(c, vec3(.9843, .9922, .9647), clamp((v - .88) / .12, 0., 1.));
+  vec3 c = inks[0];
+  for (int i = 1; i < 6; i++) c = mix(c, inks[i], clamp((v - stops[i - 1]) / (stops[i] - stops[i - 1]), 0., 1.));
+  return c;
 }
 void main() {
   // The lens spreads red and blue a little towards the edges.
@@ -128,7 +162,23 @@ void main() {
   gl_FragColor = vec4(c + (n.a * .8 + n.rgb * .35) * .036 * (.45 + 1.1 * sqrt(l * (1. - l))), 1.);
 }`;
 
-export async function start(figure: HTMLElement) {
+export interface Portrait {
+  /** Takes another picture of him. */
+  take(shot: Shot): void;
+  light(light: Light): void;
+  /** How much he moves to the music, from 0 to 1. */
+  nod(amount: number): void;
+  stop(): void;
+}
+
+export async function start(
+  figure: HTMLElement,
+  { shot: first = CLOSE_UP, light: firstLight = COLD, headphones = false, still = false } = {} as {
+    shot?: Shot; light?: Light; headphones?: boolean; still?: boolean;
+  },
+): Promise<Portrait> {
+  let taken = first;
+  const gone = new AbortController();
   const canvas = figure.querySelector('canvas')!;
   ColorManagement.enabled = false;
   const renderer = new WebGLRenderer({ canvas, alpha: false, antialias: false });
@@ -137,7 +187,7 @@ export async function start(figure: HTMLElement) {
 
   const { scene: model, animations } = await new GLTFLoader().loadAsync(modelUrl);
   const scene = new Scene().add(model);
-  const lit = lamp();
+  const lampFrom: IUniform<Vector3> = { value: new Vector3() };
   /** Where the lamps sit on the glasses. They slide with the pointer and the page. */
   const slide: IUniform<Vector2> = { value: new Vector2() };
 
@@ -150,17 +200,13 @@ export async function start(figure: HTMLElement) {
     const material = new MeshMatcapMaterial({
       color: from.color.clone().convertLinearToSRGB(),
       map: from.map,
-      matcap: lit,
       transparent: from.transparent,
       depthWrite: !from.transparent,
       side: DoubleSide,
     });
     material.onBeforeCompile = (shader) => {
-      shader.fragmentShader = shader.fragmentShader.replace(
-        '#include <opaque_fragment>',
-        `vec3 lamp = matcapColor.rgb * 1.4;
-         outgoingLight = diffuseColor.rgb * lamp + max(lamp - 1., 0.) * .4;${toLight}`,
-      );
+      shader.uniforms.lampFrom = lampFrom;
+      shader.fragmentShader = `uniform vec3 lampFrom;\n${shader.fragmentShader.replace('#include <opaque_fragment>', oneLamp + toLight)}`;
     };
     return material;
   };
@@ -210,10 +256,15 @@ export async function start(figure: HTMLElement) {
     if (part.material.transparent) part.renderOrder = isGlasses ? 3 : /noseline|brow/.test(part.name) ? 2 : 1;
   });
 
-  const camera = new PerspectiveCamera(9.6, PICTURE.width / PICTURE.height, 4.6, 7.4);
-  camera.position.set(-1.7, 2.05, 5.6);
-  camera.up.set(Math.sin(-0.3), Math.cos(-0.3), 0);
-  camera.lookAt(-0.4, 2.6, 0.35);
+  const head = model.getObjectByName('head')!;
+  if (headphones) {
+    const worn = makeHeadphones((color) => skin(new MeshStandardMaterial({ color })));
+    model.add(worn);
+    model.updateMatrixWorld(true);
+    head.attach(worn);
+  }
+
+  const camera = new PerspectiveCamera();
 
   const target = (samples = 0) => new WebGLRenderTarget(1, 1, { samples, depthBuffer: samples > 0 });
   const shot = target(4);
@@ -229,13 +280,15 @@ export async function start(figure: HTMLElement) {
   const blur = pass(blurShader, { picture: { value: null }, along: { value: new Vector2() }, cut: { value: 0 } });
   const focus = pass(focusShader, {
     ...Object.fromEntries(blurs.map((level, k) => [`blur${k}`, { value: level.texture }])),
-    focus: { value: 0.355 },
+    focus: { value: 0 },
+    falloff: { value: 1 },
     open: { value: 1 },
   });
   const film = pass(filmShader, {
     picture: { value: focused.texture }, glowSmall: { value: glowSmall.texture }, glowLarge: { value: glowLarge.texture },
     noise: { value: grain() }, shift: { value: new Vector2() }, tile: { value: new Vector2() },
     fadeFrom: { value: 0 }, fadeTo: { value: -1 },
+    haze: { value: 0 }, across: { value: 0 }, stops: { value: [] }, inks: { value: [] },
   });
   const run = (material: ShaderMaterial, to: WebGLRenderTarget | null) => {
     screen.material = material;
@@ -243,6 +296,7 @@ export async function start(figure: HTMLElement) {
     renderer.render(screen, flat);
   };
 
+  let seen = 0; // seconds on screen
   let width = 1;
   let height = 1;
   let scale = 1;
@@ -281,11 +335,12 @@ export async function start(figure: HTMLElement) {
     width = figure.clientWidth;
     height = figure.clientHeight;
     if (!width || !height) return;
-    const stacked = width < STACKED;
+    const { picture, shift = 0 } = taken;
+    const stacked = taken.stacked && innerWidth < taken.stacked.below ? taken.stacked : undefined;
     // Wide: the picture covers the band and keeps to its right edge. Narrow: the face fills the width and the text goes under it.
-    scale = stacked ? Math.min(width / 730, 0.86) : Math.max(width / PICTURE.width, height / PICTURE.height);
-    const full = { width: PICTURE.width * scale, height: PICTURE.height * scale };
-    camera.setViewOffset(full.width, full.height, full.width - width, stacked ? 0 : (full.height - height) / 2, width, height);
+    scale = stacked ? Math.min(width / stacked.across, stacked.most) : Math.max(width / picture.width, height / picture.height);
+    const full = { width: picture.width * scale, height: picture.height * scale };
+    camera.setViewOffset(full.width, full.height, full.width - width - shift * scale, stacked ? 0 : (full.height - height) / 2, width, height);
     renderer.setPixelRatio(detail);
     renderer.setSize(width, height, false);
     const sizes: [WebGLRenderTarget, number][] = [
@@ -302,10 +357,35 @@ export async function start(figure: HTMLElement) {
     draw();
   };
 
+  const take = (shot: Shot) => {
+    taken = shot;
+    camera.fov = shot.lens;
+    camera.aspect = shot.picture.width / shot.picture.height;
+    camera.near = shot.near;
+    camera.far = shot.far;
+    camera.position.set(...shot.from);
+    camera.up.set(Math.sin(shot.tilt), Math.cos(shot.tilt), 0);
+    camera.lookAt(...shot.to);
+    focus.uniforms.focus!.value = shot.focus;
+    focus.uniforms.falloff!.value = shot.falloff;
+    seen = 0;
+    resize();
+  };
+  const setLight = ({ lamp, inks, stops, haze = 0, across = 0 }: Light) => {
+    lampFrom.value.set(...lamp).normalize();
+    Object.assign(film.uniforms.haze!, { value: haze });
+    Object.assign(film.uniforms.across!, { value: across });
+    Object.assign(film.uniforms.stops!, { value: stops });
+    Object.assign(film.uniforms.inks!, { value: inks.map((ink) => new Vector3(...ink)) });
+  };
+
   // Only the first moment of idle is used. This close, its sway would carry the face out of the picture.
   const mixer = new AnimationMixer(model);
   mixer.clipAction(animations.find((clip) => clip.name === 'idle')!).play();
   mixer.update(0);
+  const upright = head.quaternion.clone();
+  let nod = 0;
+  let nodding = 0;
 
   const pointer = { x: 0, y: 0 };
   const eased = { x: 0, y: 0, page: 0 };
@@ -313,9 +393,8 @@ export async function start(figure: HTMLElement) {
     if (event.pointerType !== 'mouse') return;
     pointer.x = (event.clientX / innerWidth) * 2 - 1;
     pointer.y = (event.clientY / innerHeight) * 2 - 1;
-  }, { passive: true });
+  }, { passive: true, signal: gone.signal });
 
-  let seen = 0; // seconds on screen
   let last = 0;
   let lastGrain = 0;
   let pace = 33; // milliseconds between frames, averaged
@@ -351,24 +430,51 @@ export async function start(figure: HTMLElement) {
     eased.y += (pointer.y - eased.y) * ease;
     eased.page += (page - eased.page) * ease;
 
-    model.position.y = Math.sin(seen * 0.9) * 0.004;
-    model.rotation.y = TURN + Math.sin(seen * 0.32) * 0.035 + eased.x * 0.05;
-    model.rotation.x = Math.sin(seen * 0.23) * 0.008 + eased.y * 0.012;
-    slide.value.set(Math.sin(seen * 0.27) * 0.018 - eased.x * 0.05, eased.page * 0.16 - eased.y * 0.05);
+    if (!still) {
+      model.position.y = Math.sin(seen * 0.9) * 0.004;
+      model.rotation.y = TURN + Math.sin(seen * 0.32) * 0.035 + eased.x * 0.05;
+      model.rotation.x = Math.sin(seen * 0.23) * 0.008 + eased.y * 0.012;
+      slide.value.set(Math.sin(seen * 0.27) * 0.018 - eased.x * 0.05, eased.page * 0.16 - eased.y * 0.05);
+      nodding += (nod - nodding) * ease;
+      head.quaternion.copy(upright);
+      head.rotateX(Math.sin(seen * 2.4) * 0.03 * nodding);
+      head.rotateZ(Math.sin(seen * 1.2) * 0.02 * nodding);
+    }
     // It comes into focus when it is first seen, then the focus breathes.
-    focus.uniforms.open!.value = Math.exp(-seen * 1.6) + 0.05 * (1 - Math.cos(seen * 0.45));
-    if (time - lastGrain > 80) {
+    focus.uniforms.open!.value = still ? 0 : Math.exp(-seen * 1.6) + 0.05 * (1 - Math.cos(seen * 0.45));
+    if (!still && time - lastGrain > 80) {
       lastGrain = time;
       film.uniforms.shift!.value.set(Math.random(), Math.random());
     }
     draw();
   };
 
-  new ResizeObserver(resize).observe(figure);
-  resize();
-  new IntersectionObserver(([entry]) => {
+  model.rotation.y = TURN;
+  setLight(firstLight);
+  take(first);
+  const sized = new ResizeObserver(resize);
+  sized.observe(figure);
+  const visible = new IntersectionObserver(([entry]) => {
     last = performance.now();
     renderer.setAnimationLoop(entry?.isIntersecting && !tooSlow ? frame : null);
-  }).observe(figure);
+  });
+  visible.observe(figure);
   figure.classList.add('is-live');
+
+  return {
+    take,
+    light: (light) => {
+      setLight(light);
+      if (tooSlow) draw();
+    },
+    nod: (amount) => (nod = amount),
+    stop() {
+      gone.abort();
+      sized.disconnect();
+      visible.disconnect();
+      renderer.setAnimationLoop(null);
+      renderer.dispose();
+      renderer.forceContextLoss();
+    },
+  };
 }

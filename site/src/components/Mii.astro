@@ -16,16 +16,34 @@ import tall from '../assets/mii/still-tall.webp';
 </div>
 
 <script>
-  const mii = document.querySelector<HTMLElement>('.mii');
-  if (mii && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  let leave: (() => void) | undefined;
+
+  document.addEventListener('astro:page-load', () => {
+    const mii = document.querySelector<HTMLElement>('.mii');
+    if (!mii || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let gone = false;
     const near = new IntersectionObserver(
       ([entry]) => {
         if (!entry?.isIntersecting) return;
         near.disconnect();
-        import('../scripts/mii').then(({ start }) => start(mii)).catch((error) => console.warn('The Mii stays still:', error));
+        import('../scripts/mii')
+          .then(({ start }) => start(mii))
+          .then((portrait) => {
+            leave = portrait.stop;
+            if (gone) leave();
+          })
+          .catch((error) => console.warn('The Mii stays still:', error));
       },
       { rootMargin: '300px' },
     );
     near.observe(mii);
-  }
+    leave = () => {
+      gone = true;
+      near.disconnect();
+    };
+  });
+  document.addEventListener('astro:after-swap', () => {
+    leave?.();
+    leave = undefined;
+  });
 </script>
