@@ -1,6 +1,6 @@
 # Blockchain and AI, built in public
 
-I'm Agustin, a full stack engineer learning to build AI agents and apps that act on chain. Each folder is a topic that crossed my mind or a problem I solved: the code, and a short write-up of how I approached it.
+I'm Agustín, a full stack engineer learning to build AI agents and apps that act on chain. Each folder is a topic that crossed my mind or a problem I solved: the code, and a short write-up of how I approached it.
 
 | Project | Problem | Status |
 | --- | --- | --- |
