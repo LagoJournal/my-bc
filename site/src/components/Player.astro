@@ -1,0 +1,46 @@
+---
+/** Agustín's sets, in the bottom right corner of every page. SoundCloud loads only when someone presses it. */
+import still from '../assets/player/sleeve.webp';
+import { music } from '../music';
+import '../player.css';
+
+interface Props {
+  /** Starts out of sight, on a page that opens with pictures marked `data-no-jar`. */
+  away: boolean;
+}
+const { away } = Astro.props;
+---
+
+<aside class:list={['player', 'folded', { away }]} aria-label="Music" data-playlist={music.playlist}>
+  <button class="strip" type="button" aria-expanded="false">
+    <img src={still.src} width={still.width} height={still.height} alt="" />
+    <span class="set"><span>Listen to {music.by}</span><strong>{music.title}</strong></span>
+  </button>
+  <div class="sheet">
+    <div class="picture">
+      <img src={still.src} width={still.width} height={still.height} alt="" />
+      <canvas aria-hidden="true"></canvas>
+    </div>
+    <button class="grow" type="button" aria-label="Full screen"></button>
+    <p class="set"><span>{music.by}</span><strong>{music.title}</strong></p>
+    <button class="less" type="button" aria-label="Fold the player">×</button>
+    <div class="clock" role="slider" tabindex="0" aria-label="Time in the set" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"><strong>0:00</strong><span>:00</span></div>
+    <div class="soundcloud"></div>
+    <p class="trouble" role="status"></p>
+    <div class="keys">
+      <button class="toggle" type="button">Play</button>
+      <button class="back" type="button">Back a minute</button>
+      <button class="ahead" type="button">Skip a minute</button>
+      <button class="next" type="button" hidden>Next set</button>
+      <span class="total"></span>
+      <a class="credit" href={music.playlist} target="_blank" rel="noopener">{music.by} on SoundCloud</a>
+    </div>
+  </div>
+</aside>
+
+<script>
+  import { mount } from '../scripts/player';
+
+  const player = document.querySelector<HTMLElement>('.player');
+  if (player) mount(player);
+</script>

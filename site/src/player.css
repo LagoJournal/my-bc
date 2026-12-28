@@ -1,0 +1,71 @@
+/* The player. Folded it is a strip, then a record sleeve, then the whole screen. */
+.player { position: fixed; z-index: 21; right: 24px; bottom: 24px; color: #fff; font-size: 16px; line-height: 1.2; letter-spacing: -.02em; transition: transform .5s cubic-bezier(.3, 1.2, .5, 1), visibility .5s; }
+.player.away { visibility: hidden; transform: translateY(130px); }
+.player button { border: 0; padding: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; cursor: pointer; }
+.player :focus-visible { outline: 2px solid #fff; outline-offset: -3px; }
+.player .set > * { display: block; }
+
+.strip { display: flex; align-items: stretch; max-width: min(340px, calc(100vw - 110px)); height: 72px; overflow: hidden; border-radius: 12px; text-align: left; box-shadow: 0 8px 24px rgba(0, 0, 0, .28); }
+.strip img { flex: none; width: 72px; height: 72px; object-fit: cover; object-position: 60% 36%; }
+.strip .set { display: grid; align-content: center; padding: 0 18px 0 16px; background: #1e3239; }
+.strip .set > * { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.player .strip:focus-visible { outline: 3px solid var(--lamp); outline-offset: 3px; }
+.player:not(.folded) .strip, .folded .sheet { display: none; }
+
+.sheet { position: relative; width: 344px; height: 430px; overflow: hidden; border-radius: 12px; background: var(--night); box-shadow: 0 10px 34px rgba(0, 0, 0, .3); isolation: isolate; }
+.sheet > * { position: absolute; margin: 0; }
+.picture, .picture > * { inset: 0; width: 100%; height: 100%; }
+.picture > * { position: absolute; display: block; object-fit: cover; }
+.picture canvas { opacity: 0; transition: opacity .6s; }
+.picture.is-live canvas { opacity: 1; }
+/* The night rises from the bottom, so the words always have it behind them. */
+.picture::after { content: ""; position: absolute; inset: auto 0 0; height: 54%; background: linear-gradient(transparent, rgba(23, 40, 46, .9) 80%); }
+.sheet .grow { inset: 0; width: 100%; }
+.sheet .set { left: 18px; right: 60px; top: 15px; font-size: 20px; line-height: 1.04; letter-spacing: -.045em; text-shadow: 0 0 14px rgba(23, 40, 46, .9); pointer-events: none; text-wrap: balance; }
+.sheet .less { right: 2px; top: 2px; width: 48px; height: 48px; font-size: 26px; text-shadow: 0 0 12px rgba(23, 40, 46, .9); }
+
+.clock { left: 14px; bottom: 58px; padding-right: .08em; font-size: 94px; line-height: .9; letter-spacing: -.075em; white-space: nowrap; font-variant-numeric: tabular-nums; cursor: ew-resize; user-select: none; -webkit-user-select: none; touch-action: pan-y; color: transparent; background: radial-gradient(ellipse 2.8em 1.6em at calc(var(--lamp-at, 0) * 3.2em) -10%, var(--ink-0), var(--ink-1) 55%, var(--ink-2)); -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 0 9px rgba(23, 40, 46, .55)); }
+.clock span { font-weight: 400; }
+
+.keys { left: 18px; right: 18px; bottom: 0; display: flex; align-items: center; gap: 16px; height: 54px; }
+.keys button, .keys a { min-height: 44px; }
+.keys a { display: inline-flex; align-items: center; margin-left: auto; font-size: 14px; text-decoration: none; white-space: nowrap; }
+.keys button { white-space: nowrap; }
+@media (hover: hover) { .keys button:hover, .keys a:hover, .less:hover { color: var(--lamp); } }
+.keys .toggle { font-weight: 700; }
+.keys .next[hidden] { display: none; }
+.player:not(.full) :is(.ahead, .total) { display: none; }
+.trouble { left: 18px; right: 18px; bottom: 154px; font-size: 15px; text-shadow: 0 0 10px var(--night); }
+
+/* SoundCloud's own player: out of sight, unless the browser wants a press on it. */
+.soundcloud { left: 0; bottom: 0; width: 1px; height: 1px; overflow: hidden; opacity: .01; pointer-events: none; }
+.soundcloud iframe { display: block; width: 320px; height: 120px; border: 0; }
+.needs-press .soundcloud { left: 12px; bottom: 206px; width: 320px; height: 120px; opacity: 1; pointer-events: auto; border-radius: 8px; }
+
+.player.full { inset: 0; }
+.full .sheet { width: 100%; height: 100%; border-radius: 0; box-shadow: none; }
+.full .grow { display: none; }
+.full .set { left: var(--edge); top: 32px; right: 100px; font-size: clamp(24px, 2.7vw, 38px); }
+.full .less { right: calc(var(--edge) - 14px); top: 20px; font-size: 40px; }
+.full .clock { left: calc(var(--edge) - .04em); bottom: 80px; font-size: min(22.9vw, 42vh); }
+.full .keys { left: var(--edge); right: var(--edge); bottom: 8px; gap: 28px; font-size: 19px; }
+.full .keys a { margin-left: 0; font-size: 17px; }
+.full .total { margin-left: auto; font-variant-numeric: tabular-nums; }
+.full .trouble { left: var(--edge); right: var(--edge); bottom: calc(min(20.6vw, 38vh) + 104px); }
+.full.needs-press .soundcloud { left: var(--edge); bottom: calc(min(20.6vw, 38vh) + 150px); }
+.player-is-full { overflow: hidden; }
+
+@media (max-width: 760px) {
+  .player { right: 12px; bottom: 12px; }
+  .player:not(.folded, .full) { left: 12px; }
+  .player:not(.full) .sheet { width: 100%; max-width: 366px; margin-left: auto; }
+  .strip { height: 60px; }
+  .strip img { width: 60px; height: 60px; }
+  .full .clock { font-size: 28.5vw; bottom: 116px; }
+  .full .keys { flex-wrap: wrap; height: auto; gap: 0 22px; font-size: 17px; }
+  .full .trouble { bottom: calc(26vw + 134px); }
+  .full.needs-press .soundcloud { bottom: calc(26vw + 184px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .player, .picture canvas { transition: none; }
+}

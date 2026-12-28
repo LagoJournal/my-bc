@@ -1,0 +1,62 @@
+---
+import set from '../assets/player/channel.webp';
+import Logo from '../components/Logo.astro';
+import Nav from '../components/Nav.astro';
+import '../gallery.css';
+import Base from '../layouts/Base.astro';
+import { music } from '../music';
+import { photos } from '../photos';
+
+/** The wall is always full: three rows of four, or as many rows as it takes. */
+const channels = photos.length + 1;
+const blanks = Math.max(12, Math.ceil(channels / 4) * 4) - channels;
+---
+
+<Base title="Gallery | Lago journal" description="Photography and DJ sets by Agustín." tone="night" icon="night">
+  <main class="gallery" data-no-jar>
+    <Nav />
+    <h1 class="unseen">Gallery</h1>
+    <div class="channels wide">
+      <button class="channel channel-music" type="button" aria-label={`Play ${music.title} by ${music.by}`}>
+        <img src={set.src} width={set.width} height={set.height} alt="" />
+        <span class="on-air">{music.by}<strong>{music.title}</strong></span>
+      </button>
+      {
+        photos.map(({ photo, alt, position }, i) => (
+          <button class="channel" type="button" data-print={i} aria-label={`Open photo: ${alt}`}>
+            <img src={photo.src} width={photo.width} height={photo.height} alt="" style={`object-position: ${position}`} />
+          </button>
+        ))
+      }
+      {Array.from({ length: blanks }, () => <div class="channel channel-blank" aria-hidden="true"><span><Logo /></span></div>)}
+    </div>
+    <p class="whose wide">All photography on this site is personal.</p>
+    <section class="room" aria-label="Photo" hidden>
+      <div class="hall">
+        {
+          photos.map(({ photo, alt }) => (
+            <button class="print" type="button">
+              <img src={photo.src} width={photo.width} height={photo.height} alt={alt} style={`--shape: ${photo.width / photo.height}`} />
+            </button>
+          ))
+        }
+      </div>
+      <button class="leave" type="button" aria-label="Back to the wall">×</button>
+    </section>
+    <canvas class="visitor" aria-hidden="true"></canvas>
+  </main>
+</Base>
+
+<script>
+  import { mount } from '../scripts/gallery';
+
+  let leave: (() => void) | undefined;
+  document.addEventListener('astro:page-load', () => {
+    const gallery = document.querySelector<HTMLElement>('.gallery');
+    if (gallery) leave = mount(gallery);
+  });
+  document.addEventListener('astro:after-swap', () => {
+    leave?.();
+    leave = undefined;
+  });
+</script>

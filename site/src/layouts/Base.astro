@@ -1,5 +1,7 @@
 ---
+import { ClientRouter } from 'astro:transitions';
 import Jar from '../components/Jar.astro';
+import Player from '../components/Player.astro';
 import type { Icon } from '../subjects';
 import '../styles.css';
 
@@ -17,7 +19,7 @@ const home = tone === 'night';
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" transition:animate="none">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -29,13 +31,20 @@ const home = tone === 'night';
     <link rel="icon" href={`/icons/${icon}.ico`} sizes="16x16 32x32 48x48" />
     <link rel="icon" href={`/icons/${icon}-192.png`} type="image/png" sizes="192x192" />
     <link rel="apple-touch-icon" href={`/icons/${icon}-180.png`} />
+    <ClientRouter />
   </head>
   <body class={tone}>
     <slot />
     <footer class="foot wide">
       <p>Notes by Agustín</p>
+      <p>All photography on this site is personal.</p>
       <a href="https://github.com/LagoJournal">github.com/LagoJournal</a>
     </footer>
     <Jar away={home} />
+    <Player away={home} />
   </body>
 </html>
+
+<script>
+  import '../scripts/pages';
+</script>

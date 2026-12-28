@@ -1,6 +1,7 @@
 /** The fund me jar: opens and closes it, and turns the tips on the chain into stickers. */
 import { amountAt, placeOf, START } from './amounts';
 import { CHAIN } from './chain';
+import { watchCorner } from './corner';
 import type { JarMii, Mood } from './jar-mii';
 import { makeSticker } from './stickers';
 import { readTips, tipIn, type Log, type Tip } from './tips';
@@ -270,30 +271,14 @@ export function mount(jar: HTMLElement) {
     }
   });
 
-  // It stays away while one of the marked pictures is behind its corner, the lowest part of the window.
-  const pictures = document.querySelectorAll('[data-no-jar]');
-  const behind = new Set<Element>();
+  // It stays away while one of the marked pictures is behind its corner.
   let started = false;
-  const place = () => {
-    const away = behind.size > 0;
+  watchCorner((away) => {
     jar.classList.toggle('away', away);
     if (away || started) return;
     started = true;
     findWallets();
     void refresh();
     setTimeout(load, 1500);
-  };
-  const settle = () => {
-    if (!pictures.length) place();
-    const corner = new IntersectionObserver(
-      (entries) => {
-        entries.forEach(({ target, isIntersecting }) => (isIntersecting ? behind.add(target) : behind.delete(target)));
-        place();
-      },
-      { rootMargin: '-88% 0px 0px 0px' },
-    );
-    pictures.forEach((picture) => corner.observe(picture));
-  };
-  if (document.readyState === 'complete') settle();
-  else addEventListener('load', settle, { once: true });
+  });
 }
