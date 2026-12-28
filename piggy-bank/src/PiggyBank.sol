@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 
-/// @notice Practice contract with bugs planted on purpose. Never deploy it with real money.
+/// @notice Practice contract with bugs planted on purpose. Never deploy it with real money. 
 contract PiggyBank {
     address public owner;
     bool public paused;
@@ -24,20 +24,25 @@ contract PiggyBank {
         require(!paused, "paused");
         uint256 amount = balances[msg.sender];
         require(amount > 0, "nothing to withdraw");
-
+        
+        // balance withdraw effect
+        balances[msg.sender] = 0;
+        
         (bool ok,) = msg.sender.call{value: amount}("");
         require(ok, "transfer failed");
 
-        balances[msg.sender] = 0;
         emit Withdrawn(msg.sender, amount);
     }
 
     function setPaused(bool value) external {
+        // auth gate
         require(msg.sender == owner, "not owner");
+        
         paused = value;
     }
 
     function transferOwnership(address newOwner) external {
+        require(owner == msg.sender, "sender is not the owner") ?
         owner = newOwner;
     }
 }
