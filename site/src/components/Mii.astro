@@ -1,0 +1,31 @@
+---
+/**
+ * Agustín's Mii in close up, like a portrait on a record sleeve. It fills the block it sits in, behind the text.
+ * The still picture shows first, and stays if the live one can't run or the reader asked for less motion.
+ */
+import still from '../assets/mii/still.webp';
+import tall from '../assets/mii/still-tall.webp';
+---
+
+<div class="mii">
+  <picture>
+    <source media="(max-width: 899px)" srcset={tall.src} width={tall.width} height={tall.height} />
+    <img src={still.src} width={still.width} height={still.height} alt="Agustín's Mii in close up, wearing dark glasses" />
+  </picture>
+  <canvas aria-hidden="true"></canvas>
+</div>
+
+<script>
+  const mii = document.querySelector<HTMLElement>('.mii');
+  if (mii && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const near = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry?.isIntersecting) return;
+        near.disconnect();
+        import('../scripts/mii').then(({ start }) => start(mii)).catch((error) => console.warn('The Mii stays still:', error));
+      },
+      { rootMargin: '300px' },
+    );
+    near.observe(mii);
+  }
+</script>

@@ -3,6 +3,7 @@ import lamps from '../assets/photos/lamps.jpg';
 import Arrow from '../components/Arrow.astro';
 import Holes from '../components/Holes.astro';
 import Logo from '../components/Logo.astro';
+import Mii from '../components/Mii.astro';
 import Nav from '../components/Nav.astro';
 import Panes from '../components/Panes.astro';
 import Base from '../layouts/Base.astro';
@@ -50,10 +51,13 @@ const openings = new Map(
     </div>
   </header>
   <main>
-    <p class="intro wide">
-      I'm Agustín, a full stack engineer working with <strong>AI agents</strong> and <strong>apps that act on chain</strong>.
-      Each note is a topic that crossed my mind or a problem I solved.
-    </p>
+    <div class="hello wide">
+      <Mii />
+      <p class="intro">
+        I'm Agustín, a full stack engineer working with <strong>AI agents</strong> and <strong>apps that act on chain</strong>.
+        Each note is a topic that crossed my mind or a problem I solved.
+      </p>
+    </div>
     <section id="notes" aria-label="Notes" class="notes">
       {
         notes.map((note) =>
