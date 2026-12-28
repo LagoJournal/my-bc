@@ -1,5 +1,6 @@
 import type { ImageMetadata, MarkdownInstance } from 'astro';
 import clock from './assets/photos/clock-reflection.jpg';
+import type { Icon } from './icons';
 
 /**
  * Every note on the site, newest first.
@@ -12,6 +13,8 @@ export interface Note {
   /** Title in two weights: regular, then bold. */
   title: [regular: string, bold: string];
   ornament: 'holes' | 'panes';
+  /** The Mii in the browser tab. */
+  icon: Icon;
 }
 
 export interface PublishedNote extends Note {
@@ -38,6 +41,7 @@ export const notes: (PublishedNote | NoteInProgress)[] = [
     written: 'December 2026',
     accent: '#b5402f',
     ornament: 'holes',
+    icon: 'sky',
     header: {
       photo: clock,
       alt: 'An old clock tower reflected in the dark glass of a modern building',
@@ -56,6 +60,7 @@ export const notes: (PublishedNote | NoteInProgress)[] = [
     title: ['A contract that holds', "other people's ETH"],
     summary: "I'm finding and fixing its bugs. The note comes when it's solved.",
     ornament: 'panes',
+    icon: 'lamp',
   },
 ];
 

@@ -16,7 +16,7 @@ const { photo, alt, position } = note.header;
 const { paragraphs, opening, minutes } = await readNote(note);
 ---
 
-<Base title={`${note.title.join(' ')} | Lago journal`} description={opening} tone="paper">
+<Base title={`${note.title.join(' ')} | Lago journal`} description={opening} tone="paper" icon={note.icon}>
   <header class="art art-note">
     <img
       src={photo.src}
