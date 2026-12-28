@@ -1,0 +1,96 @@
+---
+import lamps from '../assets/photos/lamps.jpg';
+import Arrow from '../components/Arrow.astro';
+import Holes from '../components/Holes.astro';
+import Logo from '../components/Logo.astro';
+import Nav from '../components/Nav.astro';
+import Panes from '../components/Panes.astro';
+import Base from '../layouts/Base.astro';
+import { notes, published, readNote } from '../notes';
+
+const latest = published[0];
+const openings = new Map(
+  await Promise.all(published.map(async (note) => [note.folder, (await readNote(note)).opening] as const)),
+);
+---
+
+<Base
+  title="Lago journal"
+  description="Notes by Agustin, a full stack engineer working with AI agents and apps that act on chain."
+  tone="night"
+>
+  <header class="art art-home">
+    <img
+      src={lamps.src}
+      width={lamps.width}
+      height={lamps.height}
+      alt="Yellow street lamps floating in a dark blue night"
+      fetchpriority="high"
+    />
+    <Nav home />
+    <div>
+      <h1 class="masthead wide"><Logo /></h1>
+      {
+        latest && (
+          <div class="glass">
+            <div class="cells bar">
+              <a href={`/${latest.folder}/`}>
+                <span>
+                  <span class="label">Latest note</span>
+                  {latest.title[0]} <strong>{latest.title[1]}</strong>
+                </span>
+                <Arrow />
+              </a>
+              <div><span class="label">Topic</span>{latest.topic}</div>
+              <div><span class="label">Written</span>{latest.written}</div>
+            </div>
+          </div>
+        )
+      }
+    </div>
+  </header>
+  <main>
+    <p class="intro wide">
+      I'm Agustin, a full stack engineer working with <strong>AI agents</strong> and <strong>apps that act on chain</strong>.
+      Each note is a topic that crossed my mind or a problem I solved.
+    </p>
+    <section id="notes" aria-label="Notes" class="notes">
+      {
+        notes.map((note) =>
+          note.status === 'published' ? (
+            <a class="note note-published wide" href={`/${note.folder}/`}>
+              <span class="facts label">
+                <span>{note.topic}</span>
+                <span>{note.written}</span>
+              </span>
+              <span>
+                <span class="title" role="heading" aria-level="2">
+                  {note.title[0]} <strong>{note.title[1]}</strong>
+                </span>
+                <span class="summary">{openings.get(note.folder)}</span>
+                <span class="go">
+                  Read the note <Arrow />
+                </span>
+                {note.ornament === 'holes' ? <Holes /> : <Panes />}
+              </span>
+            </a>
+          ) : (
+            <div class="note note-in-progress wide">
+              <span class="facts label">
+                <span>{note.topic}</span>
+                <span>In progress</span>
+              </span>
+              <div>
+                <h2 class="title">
+                  {note.title[0]} <strong>{note.title[1]}</strong>
+                </h2>
+                <p class="summary">{note.summary}</p>
+                {note.ornament === 'holes' ? <Holes /> : <Panes />}
+              </div>
+            </div>
+          ),
+        )
+      }
+    </section>
+  </main>
+</Base>

@@ -1,0 +1,16 @@
+{
+  "name": "lagojournal",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro check && astro build",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@astrojs/markdown-satteri": "^0.5.1",
+    "astro": "^7.5.3",
+    "typescript": "^6.0.3"
+  }
+}
