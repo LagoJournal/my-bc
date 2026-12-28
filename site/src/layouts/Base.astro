@@ -1,5 +1,6 @@
 ---
 import Jar from '../components/Jar.astro';
+import type { Icon } from '../subjects';
 import '../styles.css';
 
 interface Props {
@@ -7,9 +8,11 @@ interface Props {
   description: string;
   /** Page colour: night for the home, paper for a note. */
   tone: 'night' | 'paper';
+  /** The Mii in the browser tab. */
+  icon: Icon;
 }
 
-const { title, description, tone } = Astro.props;
+const { title, description, tone, icon } = Astro.props;
 const home = tone === 'night';
 ---
 
@@ -23,7 +26,9 @@ const home = tone === 'night';
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta name="theme-color" content={home ? '#17282e' : '#1b2429'} />
-    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="icon" href={`/icons/${icon}.ico`} sizes="16x16 32x32 48x48" />
+    <link rel="icon" href={`/icons/${icon}-192.png`} type="image/png" sizes="192x192" />
+    <link rel="apple-touch-icon" href={`/icons/${icon}-180.png`} />
   </head>
   <body class={tone}>
     <slot />

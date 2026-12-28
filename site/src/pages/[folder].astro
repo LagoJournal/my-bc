@@ -2,6 +2,7 @@
 import Nav from '../components/Nav.astro';
 import Base from '../layouts/Base.astro';
 import { published, readNote, type PublishedNote } from '../notes';
+import { subjects } from '../subjects';
 
 export function getStaticPaths() {
   return published.map((note) => ({ params: { folder: note.folder }, props: { note } }));
@@ -16,7 +17,7 @@ const { photo, alt, position } = note.header;
 const { paragraphs, opening, minutes } = await readNote(note);
 ---
 
-<Base title={`${note.title.join(' ')} | Lago journal`} description={opening} tone="paper">
+<Base title={`${note.title.join(' ')} | Lago journal`} description={opening} tone="paper" icon={subjects[note.subject]}>
   <header class="art art-note">
     <img
       src={photo.src}
