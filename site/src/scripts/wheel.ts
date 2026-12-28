@@ -1,11 +1,14 @@
 /**
  * An analog thumbwheel, seen from its edge. It spins without end, and its holes are the grip.
- * Openings, "how much": the holes open as the amount grows.
+ * The holes swell and pack together as they roll through the center, and shrink and scatter towards the sides.
+ * Openings, "how much": they open wider, over more of the wheel, as the amount grows.
  */
 import { LAST } from './amounts';
 
-const COLUMN = Math.PI / 30; // radians between two columns of holes, one stop of the wheel
-const ROWS = 4;
+const STOP = 18; // pixels of drag from one stop to the next
+const COLUMN = 12; // pixels between two columns of holes at the center
+const SCATTER = 0.044; // how fast that distance grows towards the sides
+const ROWS = [-26, -12.5, 0, 12.5, 26]; // pixels from the middle, closer together at the center
 const FRICTION = 2.6; // per second
 const SLOW = 5; // stops per second: below this it settles into a stop
 const FASTEST = 70;
@@ -22,10 +25,10 @@ export interface Wheel {
 export function makeWheel(canvas: HTMLCanvasElement, start: number, still: boolean, onStop: (stop: number) => void): Wheel {
   const pen = canvas.getContext('2d')!;
   let place = start; // in stops. It ends at both sides, but the wheel keeps spinning.
-  let angle = 0; // in columns
+  let angle = 0; // in stops too, but without end
   let speed = 0; // stops per second
   let goal: number | undefined; // the place it settles into
-  let slack = 0; // columns left of the opening roll
+  let slack = 0; // stops left of the opening roll
   let told = Math.round(start);
   let held = false;
   let scrolled = -1000; // when the mouse wheel last moved it
@@ -44,28 +47,29 @@ export function makeWheel(canvas: HTMLCanvasElement, start: number, still: boole
     pen.fillStyle = LAMP;
     pen.fillRect(0, 0, width, height);
 
-    const radius = width / 2;
-    const gap = height / ROWS;
-    const size = Math.min(gap, radius * COLUMN) * (0.1 + 0.31 * (place / LAST));
-    const turned = angle - slack;
-    const reach = Math.PI / 2 / COLUMN;
-    for (let column = Math.ceil(-reach - turned) - 1; column <= reach - turned; column++) {
-      for (let row = 0; row < ROWS; row++) {
-        const at = (column + turned + (row % 2) / 2) * COLUMN;
-        const facing = Math.cos(at);
-        if (facing < 0.05 || Math.abs(at) > Math.PI / 2) continue;
-        const x = radius + Math.sin(at) * radius;
-        const y = (row + 0.5) * gap;
+    const center = width / 2;
+    const middle = height / 2;
+    const share = place / LAST;
+    const widest = 3.3 + 2.4 * share;
+    const smallest = 0.8 + 0.5 * share;
+    const reach = center * (0.36 + 0.3 * share);
+    const turned = ((angle + slack) * STOP) / COLUMN;
+    let columns = 1;
+    while (columns * COLUMN + SCATTER * columns ** 3 < center) columns++;
+    for (let column = Math.floor(-columns - turned); column <= columns - turned; column++) {
+      ROWS.forEach((row, i) => {
+        const at = column + turned + (i % 2) / 2;
+        const x = at * COLUMN + SCATTER * at ** 3;
+        const near = Math.exp(-((x / reach) ** 2) - (row / 30) ** 2);
+        const size = smallest + (widest - smallest) * near;
         // The lit far edge of the hole, then the dark behind it.
-        pen.fillStyle = 'rgba(255, 246, 214, .75)';
-        pen.beginPath();
-        pen.ellipse(x, y + 0.9, size * facing, size, 0, 0, Math.PI * 2);
-        pen.fill();
-        pen.fillStyle = DARK;
-        pen.beginPath();
-        pen.ellipse(x, y, size * facing, size, 0, 0, Math.PI * 2);
-        pen.fill();
-      }
+        for (const [color, drop] of [['rgba(255, 246, 214, .75)', 0.8], [DARK, 0]] as const) {
+          pen.fillStyle = color;
+          pen.beginPath();
+          pen.arc(center + x, middle + row + drop, size, 0, Math.PI * 2);
+          pen.fill();
+        }
+      });
     }
 
     // It curves away from the light at both ends, and sits a little inside the panel.
@@ -87,7 +91,7 @@ export function makeWheel(canvas: HTMLCanvasElement, start: number, still: boole
 
   /** Turns the wheel. The amount stops at its lowest and highest, and answers at once on the way back. */
   const turn = (by: number, tell = true) => {
-    angle += by;
+    angle -= by;
     place = Math.min(LAST, Math.max(0, place + by));
     const stop = Math.round(place);
     if (tell && stop !== told) onStop(stop);
@@ -133,7 +137,6 @@ export function makeWheel(canvas: HTMLCanvasElement, start: number, still: boole
   let from = 0;
   let moved = 0;
   let dragged = false;
-  const stopsIn = (pixels: number) => pixels / ((canvas.clientWidth / 2) * COLUMN);
   canvas.addEventListener('pointerdown', (event) => {
     if (event.button) return;
     canvas.setPointerCapture(event.pointerId);
@@ -148,7 +151,7 @@ export function makeWheel(canvas: HTMLCanvasElement, start: number, still: boole
   });
   canvas.addEventListener('pointermove', (event) => {
     if (!held) return;
-    const by = stopsIn(event.clientX - from);
+    const by = (from - event.clientX) / STOP; // pulling to the left brings more
     const time = Math.max(1, event.timeStamp - moved) / 1000;
     from = event.clientX;
     moved = event.timeStamp;
