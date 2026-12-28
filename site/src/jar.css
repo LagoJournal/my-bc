@@ -1,0 +1,65 @@
+/* The fund me jar. One stage, the size of the open jar, scaled down while it rests in the corner. */
+.jar { position: fixed; z-index: 20; left: 4px; bottom: 8px; color: #fff; pointer-events: none; --scale: .32; }
+/* Out of sight, under the edge of the page. */
+.jar { transition: transform .5s cubic-bezier(.3, 1.2, .5, 1), visibility .5s; }
+.jar.away:not(.open) { visibility: hidden; transform: translateY(120px); }
+.jar.open { left: 24px; bottom: 16px; --scale: 1; }
+.jar:not(.open):has(.hit:hover), .jar:not(.open):has(.hit:focus-visible) { --scale: .42; }
+.stage { position: relative; z-index: 2; width: 178px; height: 222px; transform: scale(var(--scale)); transform-origin: 0 100%; transition: transform .55s cubic-bezier(.3, 1.35, .5, 1); }
+.stage > * { position: absolute; }
+.glassjar { left: 0; bottom: -16px; width: 178px; user-select: none; }
+.jar-mii { left: -54.5px; bottom: -14px; width: 287px; height: 422px; }
+.jar-mii.behind { clip-path: inset(0 0 22px); } /* he ends where the jar stands */
+.hit { inset: 0; border: 0; padding: 0; background: none; cursor: pointer; pointer-events: auto; border-radius: 30px; }
+.hit:focus-visible { outline: 6px solid var(--lamp); }
+.open .hit { display: none; }
+.name { position: absolute; left: 82px; bottom: 26px; padding: 5px 11px 6px; border-radius: 9px; background: rgba(23, 40, 46, .9); font-size: 19px; letter-spacing: -.04em; white-space: nowrap; opacity: 0; transform: translateX(-8px); transition: .25s; }
+.jar:not(.open):has(.hit:hover) .name, .jar:not(.open):has(.hit:focus-visible) .name { opacity: 1; transform: none; }
+
+/* Stickers: squeezed and darker towards the sides, as they go around the glass. */
+.stickers { inset: 0; }
+.sticker { position: absolute; left: calc(var(--x) - var(--size) / 2); bottom: calc(var(--y) - var(--size) / 2); width: var(--size); height: var(--size); padding: 0; border: 0; border-radius: 28%; background: none; cursor: help; transform: scaleX(calc(.25 + .75 * var(--around))) rotate(var(--tilt)); filter: brightness(calc(.55 + .42 * var(--around))) saturate(.9) drop-shadow(0 1px 1.5px rgba(0, 0, 0, .55)); }
+.open .sticker { pointer-events: auto; }
+.sticker > * { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; font-weight: 700; letter-spacing: -.04em; }
+.sticker:focus-visible { outline: 2px solid var(--lamp); }
+.landing { animation: land .62s cubic-bezier(.5, 0, .3, 1) backwards; }
+@keyframes land {
+  0% { opacity: 0; transform: translate(190px, -60px) scale(2.6) rotate(38deg); }
+  25% { opacity: 1; }
+  80% { transform: scale(.92) rotate(var(--tilt)); }
+}
+
+.frost { background: rgba(30, 50, 57, .84); -webkit-backdrop-filter: blur(16px) saturate(1.2); backdrop-filter: blur(16px) saturate(1.2); border-radius: 12px; }
+.say { z-index: 3; width: max-content; max-width: 184px; padding: 10px 14px 11px; font-size: 17px; line-height: 1.2; letter-spacing: -.02em; overflow-wrap: anywhere; opacity: 0; transition: opacity .18s; }
+.say.on { opacity: 1; }
+.say small { display: block; margin-top: 5px; font-size: 13px; letter-spacing: 0; color: #cfdcdc; }
+
+.panel { position: absolute; left: 196px; bottom: 0; width: 344px; overflow: hidden; pointer-events: auto; box-shadow: 0 10px 34px rgba(0, 0, 0, .3); opacity: 0; visibility: hidden; transform: translateX(-14px); transition: .3s .12s; }
+.open .panel { opacity: 1; visibility: visible; transform: none; }
+.panel h2 { margin: 0; padding: 16px 16px 12px; font-size: 25px; font-weight: 400; line-height: 1; letter-spacing: -.045em; }
+.panel h2 small { margin-left: 10px; font-size: 13px; letter-spacing: 0; color: #cfdcdc; }
+.panel button, .panel input { border: 0; font: inherit; }
+.close { position: absolute; right: 4px; top: 4px; width: 44px; height: 44px; background: none; color: #fff; font-size: 22px; cursor: pointer; }
+.amount { display: flex; align-items: baseline; gap: .22em; padding: 0 16px 10px; font-size: 46px; line-height: 1; letter-spacing: -.05em; cursor: text; }
+.panel .eth { min-width: 1ch; max-width: 78%; height: 50px; padding: 0; background: none; color: #fff; font-weight: 700; letter-spacing: inherit; line-height: 1; }
+.wheel { display: block; width: 100%; height: 66px; cursor: grab; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, .35)); touch-action: pan-y; }
+.wheel:active { cursor: grabbing; }
+.wheel:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+.panel .message { display: block; width: 100%; height: 50px; padding: 0 16px; border-radius: 0; background: none; color: #fff; font-size: 17px; }
+.panel input::placeholder { color: #b9caca; opacity: 1; }
+.panel .send { display: flex; justify-content: space-between; align-items: center; width: 100%; height: 52px; padding: 0 16px; background: var(--lamp); color: #000; font-size: 18px; font-weight: 700; cursor: pointer; }
+.panel .send:disabled { background: #cfd8d6; cursor: default; }
+.fine { margin: 0; padding: 9px 16px 11px; font-size: 13px; line-height: 1.25; color: #cfdcdc; }
+.fine a { color: #fff; }
+.panel button:focus-visible, .panel .message:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+
+@media (max-width: 640px) {
+  /* Half tucked into the edge, so it doesn't cover the text. */
+  .jar { left: -22px; bottom: 6px; }
+  .jar.open { left: 12px; right: 12px; bottom: 12px; --scale: .86; }
+  .panel { left: 0; right: 0; width: auto; }
+  .open .panel { position: relative; margin-top: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jar, .jar * { animation-duration: .01s !important; transition-duration: .01s !important; }
+}
