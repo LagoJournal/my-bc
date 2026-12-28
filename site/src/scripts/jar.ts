@@ -1,10 +1,11 @@
 /** The fund me jar: opens and closes it, and turns the tips on the chain into stickers. */
-import { AMOUNTS } from './amounts';
+import { amountAt, placeOf, START } from './amounts';
 import { CHAIN } from './chain';
 import type { JarMii, Mood } from './jar-mii';
 import { makeSticker } from './stickers';
 import { readTips, tipIn, type Log, type Tip } from './tips';
 import { confirmed, findWallets, hasWallet, sendTip, toWei, wasCancelled, WrongNetwork } from './wallet';
+import { makeWheel } from './wheel';
 
 const CHECK_EVERY = 12_000; // milliseconds, one Sepolia block
 const MOST = 24;
@@ -44,6 +45,7 @@ export function mount(jar: HTMLElement) {
   const open = async () => {
     if (isOpen()) return;
     jar.classList.add('open');
+    wheel.roll();
     hit.setAttribute('aria-expanded', 'true');
     be(resting);
     void refresh();
@@ -164,27 +166,25 @@ export function mount(jar: HTMLElement) {
     }
   }
 
-  // The amount: a strip of holes to slide, and a number to type. Each follows the other.
+  // The amount: a wheel to spin, and a number to type. Each follows the other.
   const eth = find<HTMLInputElement>('.eth');
-  const slide = find<HTMLInputElement>('.slide');
-  const holes = [...jar.querySelectorAll<SVGCircleElement>('.holes circle')];
+  const dial = find<HTMLCanvasElement>('.wheel');
+  const amount = () => Number(eth.value.replace(',', '.')) || 0;
   const showAmount = () => {
-    const amount = Number(eth.value.replace(',', '.')) || 0;
-    const columns = AMOUNTS.filter((step) => Number(step) <= amount).length;
-    holes.forEach((hole) => hole.classList.toggle('open-hole', Number(hole.dataset.column) < columns));
-    slide.value = String(Math.max(0, columns - 1));
-    slide.setAttribute('aria-valuetext', `${eth.value} ETH`);
+    dial.setAttribute('aria-valuenow', String(amount()));
+    dial.setAttribute('aria-valuetext', `${eth.value} ETH`);
     // Digits are .556em wide and a point .278em, less the tight letter spacing.
     const width = [...(eth.value || '0')].reduce((sum, sign) => sum + (/\d/.test(sign) ? 0.506 : 0.228), 0);
     eth.style.width = `calc(${width}em + 2px)`;
   };
-  slide.addEventListener('input', () => {
-    eth.value = AMOUNTS[Number(slide.value)]!;
+  const wheel = makeWheel(dial, START, still, (stop) => {
+    eth.value = amountAt(stop);
     showAmount();
   });
   eth.addEventListener('input', () => {
     eth.value = eth.value.replace(/[^\d.,]/g, '');
     showAmount();
+    wheel.turnTo(placeOf(amount()));
   });
   showAmount();
 
