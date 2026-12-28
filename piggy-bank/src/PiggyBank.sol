@@ -42,7 +42,7 @@ contract PiggyBank {
     }
 
     function transferOwnership(address newOwner) external {
-        require(owner == msg.sender, "sender is not the owner") ?
+        require(owner == msg.sender, "sender is not the owner");
         owner = newOwner;
     }
 }
