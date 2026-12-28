@@ -1,0 +1,32 @@
+---
+/**
+ * Openings, "how much": holes cut in the yellow sheet, with the night behind.
+ * The opening starts small and runs off the page without ever closing.
+ */
+const step = 16;
+const row = step * 0.866;
+const height = 112;
+const start = 9; // columns until the opening is at full size
+const radii = [3.2, 5.6, 6.7, 6.9, 6.9, 6.7, 5.6, 3.2];
+const y = (j: number) => +(7 + j * row).toFixed(1);
+
+const growing = radii.flatMap((full, j) =>
+  Array.from({ length: start }, (_, i) => ({
+    x: 8 + i * step + (j % 2) * 8,
+    y: y(j),
+    r: +Math.max(1, full * ((i + 0.6) / start) ** 0.75).toFixed(1),
+  })),
+);
+// Odd rows sit on the edge of the tile, so both halves are drawn.
+const open = radii.flatMap((r, j) => (j % 2 ? [0, step] : [8]).map((x) => ({ x, y: y(j), r })));
+---
+
+<svg class="ornament" aria-hidden="true" width="100%" height={height} fill="var(--night)">
+  <defs>
+    <pattern id="open" width={step} height={height} patternUnits="userSpaceOnUse">
+      {open.map(({ x, y, r }) => <circle cx={x} cy={y} r={r} />)}
+    </pattern>
+  </defs>
+  {growing.map(({ x, y, r }) => <circle cx={x} cy={y} r={r} />)}
+  <rect x={start * step} width="100%" height={height} fill="url(#open)"></rect>
+</svg>

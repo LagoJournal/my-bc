@@ -1,0 +1,34 @@
+---
+import '../styles.css';
+
+interface Props {
+  title: string;
+  description: string;
+  /** Page colour: night for the home, paper for a note. */
+  tone: 'night' | 'paper';
+}
+
+const { title, description, tone } = Astro.props;
+const home = tone === 'night';
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta name="theme-color" content={home ? '#17282e' : '#1b2429'} />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  </head>
+  <body class={tone}>
+    <slot />
+    <footer class="foot wide">
+      <p>Notes by Agustin</p>
+      <a href="https://github.com/LagoJournal">github.com/LagoJournal</a>
+    </footer>
+  </body>
+</html>

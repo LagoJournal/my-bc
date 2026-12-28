@@ -2,7 +2,7 @@
 
 *December 2026*
 
-These days I've been learning about transactions: what to approve and what not to, for what amounts, how contracts call each other's functions, and how that can be exploited to pull out all the funds a contract holds.
+These days I've been working with transactions: what to approve and what not to, for what amounts, how contracts call each other's functions, and how that can be exploited to pull out all the funds a contract holds.
 
 The strongest point of contracts is that they're immutable and have to be respected. That's also what makes security so hard. They're very solid, but if they have a bug, the amount of money at stake is huge. So you have to pay a lot of attention there.
 
