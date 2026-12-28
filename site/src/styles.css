@@ -65,7 +65,14 @@ body { margin: 0; font-family: Heros, 'Helvetica Neue', Helvetica, Arial, sans-s
 .bar a:hover, .bar a:hover .label { color: #000; }
 
 /* Home */
-.intro { padding-top: clamp(44px, 6.4vw, 104px); padding-bottom: clamp(56px, 8vw, 128px); font-size: clamp(28px, 3.7vw, 54px); line-height: 1.12; letter-spacing: -.04em; text-wrap: pretty; max-width: calc(21em + 2 * var(--edge)); }
+.intro { padding-top: clamp(44px, 6.4vw, 104px); padding-bottom: clamp(56px, 8vw, 128px); font-size: clamp(28px, 3.7vw, 54px); line-height: 1.12; letter-spacing: -.04em; text-wrap: pretty; max-width: 21em; }
+/* The intro sits on the close up. The picture ends in the page's own colour, so it has no edge. */
+.hello { position: relative; display: flex; align-items: flex-end; min-height: clamp(560px, 52.8vw, 960px); overflow: hidden; }
+.hello .intro { position: relative; max-width: 14em; padding: 0 0 clamp(40px, 4.4vw, 72px); font-size: clamp(28px, 3.2vw, 56px); }
+.mii, .mii canvas, .mii img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.mii img { object-fit: cover; object-position: right; }
+.mii canvas { opacity: 0; transition: opacity .6s; }
+.mii.is-live canvas { opacity: 1; }
 .notes { padding-bottom: clamp(20px, 3vw, 48px); }
 .note { display: grid; grid-template-columns: minmax(170px, 1fr) 3fr; gap: 18px clamp(24px, 4vw, 64px); padding-top: clamp(30px, 3.6vw, 54px); padding-bottom: clamp(38px, 4.6vw, 70px); text-decoration: none; }
 .note-published { background: var(--lamp); color: #000; }
@@ -86,6 +93,11 @@ body { margin: 0; font-family: Heros, 'Helvetica Neue', Helvetica, Arial, sans-s
 .text a { text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 4px; transition: background-color .2s, color .2s; }
 .text a:hover { background: var(--accent); color: #fff; }
 
+@media (max-width: 899px) {
+  .hello { min-height: 0; padding-top: min(90vw, 610px); }
+  .hello .intro { max-width: 21em; }
+  .mii img { height: auto; }
+}
 @media (max-width: 760px) {
   .heading > div { margin-left: 0; }
   .note { grid-template-columns: 1fr; }
