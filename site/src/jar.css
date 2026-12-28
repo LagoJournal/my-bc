@@ -1,5 +1,8 @@
 /* The fund me jar. One stage, the size of the open jar, scaled down while it rests in the corner. */
 .jar { position: fixed; z-index: 20; left: 4px; bottom: 8px; color: #fff; pointer-events: none; --scale: .32; }
+/* Out of sight, under the edge of the page. */
+.jar { transition: transform .5s cubic-bezier(.3, 1.2, .5, 1), visibility .5s; }
+.jar.away:not(.open) { visibility: hidden; transform: translateY(120px); }
 .jar.open { left: 24px; bottom: 16px; --scale: 1; }
 .jar:not(.open):has(.hit:hover), .jar:not(.open):has(.hit:focus-visible) { --scale: .42; }
 .stage { position: relative; z-index: 2; width: 178px; height: 222px; transform: scale(var(--scale)); transform-origin: 0 100%; transition: transform .55s cubic-bezier(.3, 1.35, .5, 1); }
@@ -37,22 +40,29 @@
 .panel h2 small { margin-left: 10px; font-size: 13px; letter-spacing: 0; color: #cfdcdc; }
 .panel button, .panel input { border: 0; font: inherit; }
 .close { position: absolute; right: 4px; top: 4px; width: 44px; height: 44px; background: none; color: #fff; font-size: 22px; cursor: pointer; }
-.amounts { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid rgba(255, 255, 255, .28); }
-.amounts button { height: 46px; background: none; color: #e6eeee; font-size: 16px; cursor: pointer; }
-.panel .amounts button + button { border-left: 1px solid rgba(255, 255, 255, .28); }
-.amounts [aria-pressed=true] { background: rgba(255, 255, 255, .14); color: var(--lamp); font-weight: 700; }
-.panel input { display: block; width: 100%; height: 50px; padding: 0 16px; border-top: 1px solid rgba(255, 255, 255, .28); border-radius: 0; background: none; color: #fff; font-size: 17px; }
+.amount { display: flex; align-items: baseline; gap: .22em; padding: 0 16px 10px; font-size: 46px; line-height: 1; letter-spacing: -.05em; cursor: text; }
+.panel .eth { min-width: 1ch; max-width: 78%; height: 50px; padding: 0; background: none; color: #fff; font-weight: 700; letter-spacing: inherit; line-height: 1; }
+/* Openings, "how much": the holes let the panel's dark through the yellow. */
+.holes { position: relative; background: var(--lamp); }
+.holes svg { display: block; width: 100%; fill: #1e3239; }
+.holes circle { r: 1px; transition: r .3s cubic-bezier(.3, 1.5, .5, 1); }
+.open .holes .open-hole { r: var(--r); transition-delay: calc(var(--column) * 9ms); }
+.slide { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; }
+.holes:has(:focus-visible) { outline: 2px solid #fff; outline-offset: -4px; }
+.panel .message { display: block; width: 100%; height: 50px; padding: 0 16px; border-radius: 0; background: none; color: #fff; font-size: 17px; }
 .panel input::placeholder { color: #b9caca; opacity: 1; }
 .panel .send { display: flex; justify-content: space-between; align-items: center; width: 100%; height: 52px; padding: 0 16px; background: var(--lamp); color: #000; font-size: 18px; font-weight: 700; cursor: pointer; }
 .panel .send:disabled { background: #cfd8d6; cursor: default; }
-.panel button:focus-visible, .panel input:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+.fine { margin: 0; padding: 9px 16px 11px; font-size: 13px; line-height: 1.25; color: #cfdcdc; }
+.fine a { color: #fff; }
+.panel button:focus-visible, .panel .message:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
 
 @media (max-width: 640px) {
   /* Half tucked into the edge, so it doesn't cover the text. */
   .jar { left: -22px; bottom: 6px; }
   .jar.open { left: 12px; right: 12px; bottom: 12px; --scale: .86; }
-  .open .stage { margin-bottom: 214px; }
   .panel { left: 0; right: 0; width: auto; }
+  .open .panel { position: relative; margin-top: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .jar, .jar * { animation-duration: .01s !important; transition-duration: .01s !important; }

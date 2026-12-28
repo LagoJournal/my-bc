@@ -1,11 +1,8 @@
 /** Reads the jar's tips from the chain. Reading needs no wallet and no key. */
+import { ask, FIRST_BLOCK, JAR } from './chain';
 
-/** The test jar, on Ethereum's test network Sepolia. */
-const JAR = '0xcA9d558198c4C5D638B8EF572E6A2f108a5617Ba';
-const FIRST_BLOCK = 12431700; // just before its first tip
 /** keccak256('Tipped(address,uint256,string)'): the name every tip event carries on the chain. */
 const TIPPED = '0x4f629a5f1c8e7fc616770a8d34896b447f3457037c40a23347478746309d73c2';
-const NODE = 'https://ethereum-sepolia-rpc.publicnode.com';
 
 export interface Tip {
   id: string;
@@ -14,8 +11,9 @@ export interface Tip {
   date?: Date;
 }
 
-interface Log {
-  topics: (string | null)[];
+export interface Log {
+  address: string;
+  topics: string[];
   data: string;
   transactionHash: string;
   logIndex: string;
@@ -30,32 +28,19 @@ function inEther(wei: bigint) {
 }
 
 /** Event data is a row of 32 byte words: the amount, where the text starts, its length, then the text. */
-function decode(log: Log): Tip {
+export function decode(log: Log): Tip {
   const bytes = Uint8Array.from(log.data.slice(2).match(/../g) ?? [], (pair) => parseInt(pair, 16));
   const word = (at: number) => BigInt(`0x${log.data.slice(2 + at * 2, 66 + at * 2)}`);
   const start = Number(word(32));
   const text = new TextDecoder().decode(bytes.subarray(start + 32, start + 32 + Number(word(start))));
   const seconds = Number(log.blockTimestamp ?? 0);
   return {
-    id: `${log.transactionHash}-${log.logIndex}`,
+    id: `${log.transactionHash}-${Number(log.logIndex)}`,
     eth: inEther(word(0)),
     // Anyone can write here: drop characters that are invisible or that reorder the text around them.
     message: text.replace(/[\p{Cc}\p{Bidi_Control}]+/gu, ' ').trim().slice(0, 140),
-    date: seconds ? new Date(seconds * 1000) : undefined,
+    ...(seconds && { date: new Date(seconds * 1000) }),
   };
-}
-
-async function ask<T>(method: string, params: unknown[]): Promise<T> {
-  const response = await fetch(NODE, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
-    signal: AbortSignal.timeout(8000),
-  });
-  if (!response.ok) throw new Error(`The node answered ${response.status}`);
-  const { result, error } = await response.json();
-  if (error) throw new Error(`The node refused ${method}: ${error.message}`);
-  return result;
 }
 
 const hex = (block: number) => `0x${block.toString(16)}`;
@@ -82,4 +67,10 @@ export async function readTips(): Promise<Tip[]> {
   }
   read = latest;
   return tips;
+}
+
+/** The tip inside a confirmed transaction, so its sticker doesn't have to wait for the next look at the chain. */
+export function tipIn(logs: Log[]): Tip | undefined {
+  const log = logs.find(({ address, topics }) => address.toLowerCase() === JAR.toLowerCase() && topics[0] === TIPPED);
+  return log && { date: new Date(), ...decode(log) };
 }

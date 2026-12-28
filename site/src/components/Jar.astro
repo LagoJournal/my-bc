@@ -2,13 +2,30 @@
 /** The fund me jar, in the bottom left corner. Its stickers are the tips the jar's contract has received. */
 import dark from '../assets/jar/dark.webp';
 import glass from '../assets/jar/jar.webp';
+import { AMOUNTS, START } from '../scripts/amounts';
 import Arrow from './Arrow.astro';
 import '../jar.css';
 
-const amounts = ['0.001', '0.005', '0.01', '0.05'];
+interface Props {
+  /** Starts out of sight, on a page that opens with pictures marked `data-no-jar`. */
+  away: boolean;
+}
+const { away } = Astro.props;
+
+/** Openings, "how much": one column of holes per amount. They open up to the chosen one, and each is wider than the last. */
+const step = 16;
+const rows = 4;
+const holes = AMOUNTS.flatMap((_, column) =>
+  Array.from({ length: rows }, (_, row) => ({
+    column,
+    x: 8 + column * step + (row % 2) * 8,
+    y: +(8.2 + row * step * 0.866).toFixed(1),
+    r: +(2 + (4.9 * column) / (AMOUNTS.length - 1)).toFixed(1),
+  })),
+);
 ---
 
-<aside class="jar" aria-label="Fund me jar">
+<aside class:list={["jar", { away }]} aria-label="Fund me jar">
   <div class="stage">
     <canvas class="jar-mii behind" aria-hidden="true"></canvas>
     <img class="glassjar" src={dark.src} alt="" />
@@ -19,15 +36,22 @@ const amounts = ['0.001', '0.005', '0.01', '0.05'];
     <div class="say frost" role="status"><span></span><small></small></div>
   </div>
   <span class="name"><strong>fund</strong>me</span>
-  <div class="panel frost">
+  <form class="panel frost" novalidate>
     <h2><strong>fund</strong>me<small class="count"></small></h2>
     <button class="close" type="button" aria-label="Close">×</button>
-    <div class="amounts" role="group" aria-label="Amount in ETH">
-      {amounts.map((amount) => <button type="button" aria-pressed={amount === '0.01' ? 'true' : 'false'}>{amount}</button>)}
+    <label class="amount">
+      <input class="eth" inputmode="decimal" autocomplete="off" maxlength="12" value={AMOUNTS[START]} aria-label="Amount in ETH, any you like" /> ETH
+    </label>
+    <div class="holes">
+      <svg viewBox={`0 0 ${AMOUNTS.length * step + 8} 58`} aria-hidden="true">
+        {holes.map(({ column, x, y, r }) => <circle cx={x} cy={y} data-column={column} style={`--r:${r}px;--column:${column}`} />)}
+      </svg>
+      <input class="slide" type="range" min="0" max={AMOUNTS.length - 1} value={START} aria-label="Amount" />
     </div>
-    <input maxlength="80" placeholder="Write on your sticker" aria-label="Message" />
-    <button class="send" type="button" disabled><span>Wallet comes next</span><Arrow /></button>
-  </div>
+    <input class="message" maxlength="80" autocomplete="off" placeholder="Write on your sticker" aria-label="Message, public" />
+    <button class="send"><span>Stick it on</span><Arrow /></button>
+    <p class="fine" role="status"></p>
+  </form>
 </aside>
 
 <script>

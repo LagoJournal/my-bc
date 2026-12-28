@@ -1,4 +1,5 @@
 ---
+import Jar from '../components/Jar.astro';
 import '../styles.css';
 
 interface Props {
@@ -30,5 +31,6 @@ const home = tone === 'night';
       <p>Notes by Agustín</p>
       <a href="https://github.com/LagoJournal">github.com/LagoJournal</a>
     </footer>
+    <Jar away={home} />
   </body>
 </html>
