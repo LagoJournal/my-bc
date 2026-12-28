@@ -1,0 +1,38 @@
+---
+/** The fund me jar, in the bottom left corner. Its stickers are the tips the jar's contract has received. */
+import dark from '../assets/jar/dark.webp';
+import glass from '../assets/jar/jar.webp';
+import Arrow from './Arrow.astro';
+import '../jar.css';
+
+const amounts = ['0.001', '0.005', '0.01', '0.05'];
+---
+
+<aside class="jar" aria-label="Fund me jar">
+  <div class="stage">
+    <canvas class="jar-mii behind" aria-hidden="true"></canvas>
+    <img class="glassjar" src={dark.src} alt="" />
+    <img class="glassjar" src={glass.src} alt="" />
+    <canvas class="jar-mii front" aria-hidden="true"></canvas>
+    <div class="stickers"></div>
+    <button class="hit" type="button" aria-label="Fund me" aria-expanded="false"></button>
+    <div class="say frost" role="status"><span></span><small></small></div>
+  </div>
+  <span class="name"><strong>fund</strong>me</span>
+  <div class="panel frost">
+    <h2><strong>fund</strong>me<small class="count"></small></h2>
+    <button class="close" type="button" aria-label="Close">×</button>
+    <div class="amounts" role="group" aria-label="Amount in ETH">
+      {amounts.map((amount) => <button type="button" aria-pressed={amount === '0.01' ? 'true' : 'false'}>{amount}</button>)}
+    </div>
+    <input maxlength="80" placeholder="Write on your sticker" aria-label="Message" />
+    <button class="send" type="button" disabled><span>Wallet comes next</span><Arrow /></button>
+  </div>
+</aside>
+
+<script>
+  import { mount } from '../scripts/jar';
+
+  const jar = document.querySelector<HTMLElement>('.jar');
+  if (jar) mount(jar);
+</script>
