@@ -42,7 +42,7 @@
 .close { position: absolute; right: 4px; top: 4px; width: 44px; height: 44px; background: none; color: #fff; font-size: 22px; cursor: pointer; }
 .amount { display: flex; align-items: baseline; gap: .22em; padding: 0 16px 10px; font-size: 46px; line-height: 1; letter-spacing: -.05em; cursor: text; }
 .panel .eth { min-width: 1ch; max-width: 78%; height: 50px; padding: 0; background: none; color: #fff; font-weight: 700; letter-spacing: inherit; line-height: 1; }
-.wheel { display: block; width: 100%; height: 66px; background: #101d21; cursor: grab; touch-action: pan-y; }
+.wheel { display: block; width: 100%; height: 66px; cursor: grab; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, .35)); touch-action: pan-y; }
 .wheel:active { cursor: grabbing; }
 .wheel:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
 .panel .message { display: block; width: 100%; height: 50px; padding: 0 16px; border-radius: 0; background: none; color: #fff; font-size: 17px; }

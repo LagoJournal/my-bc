@@ -16,7 +16,6 @@ const SLOW = 5; // stops per second: below this it settles into a stop
 const FASTEST = 70;
 const LAMP = '#ffc52e';
 const DARK = '#1e3239';
-const SLOT = '#101d21';
 
 export interface Wheel {
   /** Turns to a place by itself, for an amount that was typed. */
@@ -51,9 +50,8 @@ export function makeWheel(canvas: HTMLCanvasElement, start: number, still: boole
     const middle = height / 2;
     const radius = center / (Math.sin(EDGE) * closeness(EDGE));
 
-    // The band: taller where it's closest, with the dark slot around it.
-    pen.fillStyle = SLOT;
-    pen.fillRect(0, 0, width, height);
+    // The band: taller where it's closest. Around it, the panel shows through.
+    pen.clearRect(0, 0, width, height);
     pen.save();
     pen.beginPath();
     for (const side of [-1, 1]) {
@@ -105,11 +103,22 @@ export function makeWheel(canvas: HTMLCanvasElement, start: number, still: boole
     const shade = pen.createLinearGradient(0, 0, width, 0);
     for (let i = 0; i <= 20; i++) {
       const side = Math.abs(i / 10 - 1);
-      shade.addColorStop(i / 20, `rgba(23, 40, 46, ${(0.93 * side ** 2.6).toFixed(3)})`);
+      shade.addColorStop(i / 20, `rgba(23, 40, 46, ${(0.8 * side ** 2.6).toFixed(3)})`);
     }
     pen.fillStyle = shade;
     pen.fillRect(0, 0, width, height);
     pen.restore();
+
+    // Its ends melt into the panel.
+    const melt = pen.createLinearGradient(0, 0, width, 0);
+    for (let i = 0; i <= 20; i++) {
+      const inside = Math.min(1, (1 - Math.abs(i / 10 - 1)) / 0.4);
+      melt.addColorStop(i / 20, `rgba(0, 0, 0, ${(inside * inside * (3 - 2 * inside)).toFixed(3)})`);
+    }
+    pen.globalCompositeOperation = 'destination-in';
+    pen.fillStyle = melt;
+    pen.fillRect(0, 0, width, height);
+    pen.globalCompositeOperation = 'source-over';
   };
 
   /** Turns the wheel. The amount stops at its lowest and highest, and answers at once on the way back. */
