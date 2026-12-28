@@ -48,15 +48,21 @@ body { margin: 0; font-family: Heros, 'Helvetica Neue', Helvetica, Arial, sans-s
 .heading h1 { font-size: clamp(42px, 6.2vw, 92px); line-height: .96; letter-spacing: -.05em; text-wrap: balance; }
 .heading .cells { margin-top: clamp(20px, 2.2vw, 32px); border-radius: 12px; width: fit-content; max-width: 100%; }
 
-/* Frosted strip of facts */
-.glass { background: rgba(196, 214, 214, .17); -webkit-backdrop-filter: blur(16px) saturate(1.2); backdrop-filter: blur(16px) saturate(1.2); }
+/* Frosted strip of facts. The frost is its own layer, so a hover on top never redraws it. */
+.glass { position: relative; }
+.glass::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: rgba(196, 214, 214, .17); -webkit-backdrop-filter: blur(16px) saturate(1.2); backdrop-filter: blur(16px) saturate(1.2); }
 .cells { display: flex; flex-wrap: wrap; }
-.cells > * { flex: 1 1 auto; padding: 12px 18px 13px; border-left: 1px solid var(--line); font-size: 17px; line-height: 1.35; }
+.cells > * { position: relative; flex: 1 1 auto; padding: 12px 18px 13px; border-left: 1px solid var(--line); font-size: 17px; line-height: 1.35; }
 .cells > :first-child { border-left: 0; }
 .cells .label { display: block; margin-bottom: 3px; color: #dbe6e5; }
 .bar { margin: 0 calc(var(--edge) - 18px); }
-.bar a { flex-grow: 6; display: flex; align-items: center; justify-content: space-between; gap: 16px; text-decoration: none; transition: background-color .25s, color .25s; }
-.bar a:hover, .bar a:hover .label { background: var(--lamp); color: #000; }
+.bar a { flex-grow: 6; display: flex; align-items: center; justify-content: space-between; gap: 16px; text-decoration: none; }
+/* The yellow fades in as one sheet behind the text, and keeps its layer when the fade ends. */
+.bar a::before { content: ""; position: absolute; inset: 0; background: var(--lamp); opacity: 0; will-change: opacity; transition: opacity .25s; }
+.bar a > * { position: relative; }
+.bar a, .bar a .label { transition: color .25s; }
+.bar a:hover::before { opacity: 1; }
+.bar a:hover, .bar a:hover .label { color: #000; }
 
 /* Home */
 .intro { padding-top: clamp(44px, 6.4vw, 104px); padding-bottom: clamp(56px, 8vw, 128px); font-size: clamp(28px, 3.7vw, 54px); line-height: 1.12; letter-spacing: -.04em; text-wrap: pretty; max-width: calc(21em + 2 * var(--edge)); }
@@ -92,5 +98,5 @@ body { margin: 0; font-family: Heros, 'Helvetica Neue', Helvetica, Arial, sans-s
 
 @media (prefers-reduced-motion: reduce) {
   .art > img { animation: none; }
-  .go, .bar a, .text a { transition: none; }
+  .go, .bar a, .bar a::before, .bar a .label, .text a { transition: none; }
 }
