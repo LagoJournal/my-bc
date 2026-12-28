@@ -65,7 +65,14 @@ body { margin: 0; font-family: Heros, 'Helvetica Neue', Helvetica, Arial, sans-s
 .bar a:hover, .bar a:hover .label { color: #000; }
 
 /* Home */
-.intro { padding-top: clamp(44px, 6.4vw, 104px); padding-bottom: clamp(56px, 8vw, 128px); font-size: clamp(28px, 3.7vw, 54px); line-height: 1.12; letter-spacing: -.04em; text-wrap: pretty; max-width: calc(21em + 2 * var(--edge)); }
+.intro { padding-top: clamp(44px, 6.4vw, 104px); padding-bottom: clamp(56px, 8vw, 128px); font-size: clamp(28px, 3.7vw, 54px); line-height: 1.12; letter-spacing: -.04em; text-wrap: pretty; max-width: 21em; }
+.hello { display: flex; justify-content: space-between; align-items: flex-end; gap: clamp(16px, 4vw, 64px); }
+/* The Mii stands on the edge of the yellow band. */
+.mii { position: relative; flex: none; width: clamp(230px, 25vw, 340px); aspect-ratio: 26 / 38; margin: clamp(24px, 3vw, 48px) 0 0; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.mii > * { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.mii canvas, .mii.is-live img { opacity: 0; }
+.mii.is-live canvas { opacity: 1; }
+.mii:focus-visible { outline: 3px solid var(--lamp); outline-offset: 4px; border-radius: 12px; }
 .notes { padding-bottom: clamp(20px, 3vw, 48px); }
 .note { display: grid; grid-template-columns: minmax(170px, 1fr) 3fr; gap: 18px clamp(24px, 4vw, 64px); padding-top: clamp(30px, 3.6vw, 54px); padding-bottom: clamp(38px, 4.6vw, 70px); text-decoration: none; }
 .note-published { background: var(--lamp); color: #000; }
@@ -88,6 +95,9 @@ body { margin: 0; font-family: Heros, 'Helvetica Neue', Helvetica, Arial, sans-s
 
 @media (max-width: 760px) {
   .heading > div { margin-left: 0; }
+  .hello { flex-direction: column; align-items: stretch; gap: 0; }
+  .intro { padding-bottom: 0; }
+  .mii { width: min(230px, 62vw); align-self: flex-end; }
   .note { grid-template-columns: 1fr; }
   .facts { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 14px; }
   .cells > * { padding: 10px 14px 11px; font-size: 16px; }

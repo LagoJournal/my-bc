@@ -11,6 +11,10 @@
     "@astrojs/check": "^0.9.12",
     "@astrojs/markdown-satteri": "^0.5.1",
     "astro": "^7.5.3",
+    "three": "^0.188.0",
     "typescript": "^6.0.3"
+  },
+  "devDependencies": {
+    "@types/three": "^0.188.0"
   }
 }

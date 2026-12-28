@@ -1,0 +1,27 @@
+---
+/**
+ * Agustín's Mii, standing on the edge of the band below. It waves when it comes into view, and again when pressed.
+ * The still picture shows first, and stays if the 3D one can't run.
+ */
+import still from '../assets/mii/still.webp';
+---
+
+<button class="mii" type="button" aria-label="Agustín's Mii. Press to make it wave.">
+  <img src={still.src} width={still.width} height={still.height} alt="" />
+  <canvas aria-hidden="true"></canvas>
+</button>
+
+<script>
+  const mii = document.querySelector<HTMLButtonElement>('.mii');
+  if (mii && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const near = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry?.isIntersecting) return;
+        near.disconnect();
+        import('../scripts/mii').then(({ start }) => start(mii)).catch((error) => console.warn('The Mii stays still:', error));
+      },
+      { rootMargin: '300px' },
+    );
+    near.observe(mii);
+  }
+</script>
