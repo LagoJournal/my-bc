@@ -6,10 +6,12 @@ import Logo from '../components/Logo.astro';
 import Mii from '../components/Mii.astro';
 import Nav from '../components/Nav.astro';
 import Panes from '../components/Panes.astro';
+import Settle from '../components/Settle.astro';
 import Base from '../layouts/Base.astro';
 import { notes, published, readNote } from '../notes';
 
 const latest = published[0];
+const ornaments = { holes: Holes, panes: Panes, settle: Settle };
 const openings = new Map(
   await Promise.all(published.map(async (note) => [note.folder, (await readNote(note)).opening] as const)),
 );
@@ -61,8 +63,9 @@ const openings = new Map(
     </div>
     <section id="notes" aria-label="Notes" class="notes">
       {
-        notes.map((note) =>
-          note.status === 'published' ? (
+        notes.map((note) => {
+          const Ornament = ornaments[note.ornament];
+          return note.status === 'published' ? (
             <a class="note note-published wide" href={`/${note.folder}/`}>
               <span class="facts label">
                 <span>{note.topic}</span>
@@ -76,7 +79,7 @@ const openings = new Map(
                 <span class="go">
                   Read the note <Arrow />
                 </span>
-                {note.ornament === 'holes' ? <Holes /> : <Panes />}
+                <Ornament />
               </span>
             </a>
           ) : (
@@ -90,11 +93,11 @@ const openings = new Map(
                   {note.title[0]} <strong>{note.title[1]}</strong>
                 </h2>
                 <p class="summary">{note.summary}</p>
-                {note.ornament === 'holes' ? <Holes /> : <Panes />}
+                <Ornament />
               </div>
             </div>
-          ),
-        )
+          );
+        })
       }
     </section>
   </main>

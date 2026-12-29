@@ -1,5 +1,6 @@
 import type { ImageMetadata, MarkdownInstance } from 'astro';
 import clock from './assets/photos/clock-reflection.jpg';
+import warehouse from './assets/photos/warehouse.jpg';
 import type { Subject } from './subjects';
 
 /**
@@ -12,7 +13,7 @@ export interface Note {
   topic: string;
   /** Title in two weights: regular, then bold. */
   title: [regular: string, bold: string];
-  ornament: 'holes' | 'panes';
+  ornament: 'holes' | 'panes' | 'settle';
   /** Decides the icon in the browser tab. */
   subject: Subject;
 }
@@ -33,6 +34,25 @@ export interface NoteInProgress extends Note {
 }
 
 export const notes: (PublishedNote | NoteInProgress)[] = [
+  {
+    status: 'published',
+    folder: 'agent-allowance',
+    topic: 'Agent allowance',
+    title: ['What happened to', 'renting houses on the blockchain'],
+    written: 'December 2026',
+    accent: '#a34a1c',
+    ornament: 'settle',
+    subject: 'Blockchain',
+    header: {
+      photo: warehouse,
+      alt: 'A warehouse with round and arched windows in evening light',
+      position: '50% 38%',
+    },
+    large: {
+      sentence: 'I think it was never a model to apply, it was a model to explain.',
+      bold: 'a model to explain',
+    },
+  },
   {
     status: 'published',
     folder: 'token-approvals',
