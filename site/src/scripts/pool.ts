@@ -104,13 +104,24 @@ vec2 slope(vec2 w) {
   float e = .06;
   return swell(w) + vec2(ripple(w + vec2(e, 0.)) - ripple(w - vec2(e, 0.)), ripple(w + vec2(0., e)) - ripple(w - vec2(0., e))) / (2. * e);
 }
-/** Daylight over the hall: a cloud passes on scroll, and where the pointer is the sun comes in while the rest goes down. */
-float day(float x) {
-  float n = (x - spot.x) / 210., w = fract((x - run) / 900.) - .5;
-  return max(1. + rush * (exp(-w * w * 26.) * 1.0 - .55) + over * (exp(-n * n) * .5 - .24) * (1. - .5 * rush) + flash * .22, .15);
+/** Clouds: while the page scrolls the hall goes dark, and patches of light cross it. */
+float cloud(float x) {
+  float w = fract((x - run) / max((view.y - view.x) * .62, 420.)) - .5;
+  return 1. + rush * (exp(-w * w * 26.) * .8 - .62);
 }
-/** Less light is greener. */
-vec3 tone(float light) { return pow(vec3(min(light, 1.)), vec3(1.08, .95, 1.3)) * max(light, 1.); }
+/** The sun comes in from the left, as in the picture, and goes to the pointer when there is one. */
+float sun(float x) {
+  float wide = view.y - view.x, n = (x - mix(view.x + wide * .05, spot.x, over)) / (wide * mix(.34, .2, over));
+  return exp(-n * n) * (1. + flash * .25);
+}
+float window(vec3 c) { return smoothstep(.80, .97, min(c.r, c.b * 1.25)); }
+/** Light on a place. The windows stay white where the sun is not, and only the clouds dim them. The far side of the hall is darker and more golden, and close to the sun the air is pale. */
+vec3 lit(vec3 c, float x) {
+  float near = sun(x), light = cloud(x) * (mix(.84, .54, over) + near * mix(.26, .62, over));
+  vec3 pane = c * mix(vec3(.62, .70, .38), vec3(1.), clamp(cloud(x), 0., 1.));
+  c = mix(c * pow(vec3(min(light, 1.)), vec3(.85, 1.08, 1.5)) * max(light, 1.), pane, window(c));
+  return 1. - (1. - min(c, 1.)) * (1. - vec3(.60, .62, .30) * near * cloud(x) * .36);
+}
 vec4 frame(vec2 u, float f, float half_) {
   vec2 cell = vec2(mod(f, ${float(MII.columns)}), floor(f / ${float(MII.columns)}));
   u = clamp(u, .006, .994);
@@ -138,16 +149,16 @@ void main() {
     vec3 r = read(mirror, inPicture(q), 1. / ${float(WIDE + 2 * MARGIN)}).rgb;
     vec4 f = miiAt(q + before(p, ${float(MII.distance)}) - before(p, wall(p.x)), mirrorBox, 1.);
     r = r * (1. - f.a) + f.rgb;
-    r *= tone(day(q.x));
+    float white = window(r);
+    r = lit(r, q.x);
     vec2 b = p + s * vec2(.5, .35) * F;
     b.y = max(b.y, C.y + F * EYE / ${float(WATER.far)} + 2.);
     vec3 floor_ = read(under, inPicture(b), 1. / ${float(WIDE + 2 * MARGIN)}).rgb;
     // Light gathered by the waves on the floor.
     float net = ripple(w + vec2(.12, .1)) * 2. - ripple(w + vec2(.24, .1)) - ripple(w + vec2(0., .1));
-    floor_ *= (1. + clamp(net * 34., -.35, .9)) * tone(mix(1., day(p.x), .7));
+    floor_ = lit(floor_ * vec3(.94, 1.1, 1.3) * (1. + clamp(net * 34., -.35, .9)), p.x);
     float look = eye / length(vec2(d, eye)) + s.y * .7;
     float share = clamp(.34 + .75 * pow(1. - clamp(look, 0., 1.), 3.), 0., 1.);
-    float white = smoothstep(.80, .97, min(r.r, r.b * 1.25));
     c = mix(floor_, r * mix(vec3(.74, .89, .92), vec3(1.), white), mix(share, 1., white));
     c += vec3(.95, 1., .62) * pow(clamp(s.y * 9. + s.x * 3., 0., 1.), 3.) * .5;
   } else {
@@ -155,14 +166,9 @@ void main() {
     vec2 q = before(p, far);
     q.y = min(q.y, line(q.x) - .6);
     c = read(hall, inPicture(q), 1. / ${float(WIDE + 2 * MARGIN)}).rgb;
-    // The water throws moving light on the tiles.
-    vec2 up = vec2((q.x - C.x) * far / F, WATER.w - .5 - max(0., (C.y - q.y) / F * far + EYE) * 1.5);
-    vec2 g = slope(up), g2 = slope(up + vec2(.16, .1));
-    float shine = clamp((g.y - g2.y) * 22. + (g.x - g2.x) * 14., -.35, 1.1);
-    c *= 1. + shine * .55;
-    c *= tone(day(q.x));
+    c = lit(c, q.x);
     vec4 f = miiAt(before(p, ${float(MII.distance)}), miiBox, 0.);
-    c = c * (1. - f.a) + f.rgb * tone(min(day(p.x), 1.04)) * (1. + shine * .1);
+    c = c * (1. - f.a) + f.rgb * clamp(cloud(p.x) * (mix(.92, .62, over) + sun(p.x) * .4), .2, 1.06);
   }
   gl_FragColor = vec4(c, 1.);
 }`;
