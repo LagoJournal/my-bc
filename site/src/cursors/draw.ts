@@ -42,6 +42,12 @@ const POSES = {
 } satisfies Record<string, Finger[]>;
 type Pose = keyof typeof POSES;
 
+/** Between closed fingers: only a short nick that thins out. */
+const NICKS = 'M39 41.5H41.2L40.5 48H39.7ZM50.2 43H52.4L51.7 48.6H50.9ZM61 46.5H63.2L62.5 52.2H61.7Z';
+/** Join the fingers at the knuckles, so the gaps between them stay short. */
+const WEB = 'M34 50L45.6 46L56.8 47L67 51V62H35Z';
+const OPEN_WEB = 'M34 47L46.6 45.5L58 46L69 50L67 62H35Z';
+
 const LIFT = -4; // the hand is short, so it moves up to the middle of the square
 
 /** The tip of the pointing finger, in units of the square. */
@@ -82,8 +88,9 @@ const strokes = (d: string, line: string, width = 5.4) =>
   `<path d="${d}" stroke="${line}" stroke-width="${width + 7}"/><path d="${d}" stroke="#fff" stroke-width="${width}"/>`;
 
 function hand(pose: Pose, ink: Ink, line = ink.line) {
-  const shape: Shape = (grow, colour) => POSES[pose].map((finger) => limb(finger as Finger, grow, colour)).join('') + solid(PALM, grow, colour);
-  const between = pose === 'open' ? '' : `<path d="M39.8 47.5V58M51.3 48.8V57.5M62.1 52V59.5" stroke="${line}" stroke-width="2.8"/>`;
+  const shape: Shape = (grow, colour) => 
+    POSES[pose].map((finger) => limb(finger as Finger, grow, colour)).join('') + solid(PALM, grow, colour) + solid(pose === 'open' ? OPEN_WEB : WEB, grow, colour);
+  const between = pose === 'open' ? '' : `<path d="${NICKS}" fill="${line}" stroke="${line}" stroke-width="1"/>`;
   return `<g transform="translate(0 ${LIFT}) rotate(${TILT} 48 52)">${bathe(shape, ink, line, [pose === 'open' ? 40 : 48, 90], OUTLINE)}${between}
     <path transform="translate(51 75.5) scale(.79)" d="${NUMBERS[ink.number]}" stroke="#fff" stroke-width="4"/></g>`;
 }
