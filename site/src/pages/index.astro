@@ -2,6 +2,7 @@
 import lamps from '../assets/photos/lamps.jpg';
 import Arrow from '../components/Arrow.astro';
 import Holes from '../components/Holes.astro';
+import Houses from '../components/Houses.astro';
 import Logo from '../components/Logo.astro';
 import Mii from '../components/Mii.astro';
 import Nav from '../components/Nav.astro';
@@ -10,6 +11,7 @@ import Base from '../layouts/Base.astro';
 import { notes, published, readNote } from '../notes';
 
 const latest = published[0];
+const ornaments = { holes: Holes, panes: Panes, houses: Houses };
 const openings = new Map(
   await Promise.all(published.map(async (note) => [note.folder, (await readNote(note)).opening] as const)),
 );
@@ -61,9 +63,14 @@ const openings = new Map(
     </div>
     <section id="notes" aria-label="Notes" class="notes">
       {
-        notes.map((note) =>
-          note.status === 'published' ? (
-            <a class="note note-published wide" href={`/${note.folder}/`}>
+        notes.map((note) => {
+          const Ornament = ornaments[note.ornament];
+          return note.status === 'published' ? (
+            <a
+              class="note note-published wide"
+              href={`/${note.folder}/`}
+              style={note.band && `--band: ${note.band.background}; --band-text: ${note.band.text}; --closed: ${note.band.closed}; --lit: ${note.band.lit}`}
+            >
               <span class="facts label">
                 <span>{note.topic}</span>
                 <span>{note.written}</span>
@@ -76,7 +83,7 @@ const openings = new Map(
                 <span class="go">
                   Read the note <Arrow />
                 </span>
-                {note.ornament === 'holes' ? <Holes /> : <Panes />}
+                <Ornament />
               </span>
             </a>
           ) : (
@@ -90,11 +97,11 @@ const openings = new Map(
                   {note.title[0]} <strong>{note.title[1]}</strong>
                 </h2>
                 <p class="summary">{note.summary}</p>
-                {note.ornament === 'holes' ? <Holes /> : <Panes />}
+                <Ornament />
               </div>
             </div>
-          ),
-        )
+          );
+        })
       }
     </section>
   </main>

@@ -1,5 +1,6 @@
 import type { ImageMetadata, MarkdownInstance } from 'astro';
 import clock from './assets/photos/clock-reflection.jpg';
+import warehouse from './assets/photos/warehouse.jpg';
 import type { Subject } from './subjects';
 
 /**
@@ -12,7 +13,7 @@ export interface Note {
   topic: string;
   /** Title in two weights: regular, then bold. */
   title: [regular: string, bold: string];
-  ornament: 'holes' | 'panes';
+  ornament: 'holes' | 'panes' | 'houses';
   /** Decides the icon in the browser tab. */
   subject: Subject;
 }
@@ -22,6 +23,8 @@ export interface PublishedNote extends Note {
   written: string;
   /** Topic colour, used for links and the large sentence. */
   accent: string;
+  /** Its colours on the home. Without them, the band is lamp yellow with black text. */
+  band?: { background: string; text: string; closed: string; lit: string };
   header: { photo: ImageMetadata; alt: string; position: string };
   /** A sentence from the note, set large where it stands, and the words in bold. */
   large?: { sentence: string; bold: string };
@@ -33,6 +36,26 @@ export interface NoteInProgress extends Note {
 }
 
 export const notes: (PublishedNote | NoteInProgress)[] = [
+  {
+    status: 'published',
+    folder: 'agent-allowance',
+    topic: 'Trust in the future',
+    title: ['What happened to', 'renting houses on the blockchain'],
+    written: 'December 2026',
+    accent: '#a34a1c',
+    band: { background: '#3b1a12', text: '#f6d9c4', closed: '#57291c', lit: '#ff9d5c' },
+    ornament: 'houses',
+    subject: 'Blockchain',
+    header: {
+      photo: warehouse,
+      alt: 'A warehouse with round and arched windows in evening light',
+      position: '50% 38%',
+    },
+    large: {
+      sentence: 'I think it was never a model to apply, it was a model to explain.',
+      bold: 'a model to explain',
+    },
+  },
   {
     status: 'published',
     folder: 'token-approvals',
@@ -52,15 +75,6 @@ export const notes: (PublishedNote | NoteInProgress)[] = [
         'An approval can have no amount or time limit, so you may have signed something that keeps operating in the future without you noticing.',
       bold: 'no amount or time limit',
     },
-  },
-  {
-    status: 'in progress',
-    folder: 'piggy-bank',
-    topic: 'Piggy bank',
-    title: ['A contract that holds', "other people's ETH"],
-    summary: "I'm finding and fixing its bugs. The note comes when it's solved.",
-    ornament: 'panes',
-    subject: 'Security',
   },
 ];
 
