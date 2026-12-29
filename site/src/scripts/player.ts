@@ -3,6 +3,7 @@ import { watchCorner } from './corner';
 import type { Portrait } from './mii';
 import { lightAt, LYING_BACK, numbersIn, SLEEVE } from './night';
 import { connect } from './soundcloud';
+import { canSetVolume, loudness, mountVolume, powerOf } from './volume';
 
 type Size = 'folded' | 'sleeve' | 'full';
 const MINUTE = 60_000;
@@ -27,6 +28,7 @@ export function mount(player: HTMLElement) {
   let duration = 0;
   let index = 0;
   let portrait: Portrait | undefined;
+  let widget: Awaited<ReturnType<typeof connect>> | undefined;
 
   const place = () => player.classList.toggle('away', over && size === 'folded' && !playing);
   watchCorner((away) => {
@@ -40,6 +42,32 @@ export function mount(player: HTMLElement) {
     return [`${Math.floor(seconds / 3600)}:${two(Math.floor(seconds / 60) % 60)}`, `:${two(seconds % 60)}`] as const;
   };
 
+  // The clock shows the volume while someone changes it, and the lamp is as strong as the music is loud.
+  let asVolume = false;
+  const face = () => {
+    const [big, small] = asVolume ? [String(volume.level()), ''] : written(time);
+    clock.querySelector('strong')!.textContent = big;
+    clock.querySelector('span')!.textContent = small;
+  };
+  const shine = () => {
+    const power = powerOf(volume.level());
+    portrait?.light({ ...lightAt(duration ? time / duration : 0), power });
+    picture.style.setProperty('--power', String(Math.min(1, power)));
+  };
+  const volume = mountVolume(find('.volume'), {
+    onLevel(level) {
+      widget?.setVolume(loudness(level));
+      face();
+      shine();
+    },
+    onShow(now) {
+      asVolume = now;
+      face();
+    },
+  });
+  // On an iPhone or iPad only the buttons on its side change the volume, so the control stays away.
+  void canSetVolume().then((can) => player.classList.toggle('has-volume', can));
+
   /** The time, on the clock and in the light. */
   let shown = -1;
   const show = (milliseconds: number) => {
@@ -48,14 +76,12 @@ export function mount(player: HTMLElement) {
     if (second === shown) return;
     shown = second;
     const [big, small] = written(time);
-    clock.querySelector('strong')!.textContent = big;
-    clock.querySelector('span')!.textContent = small;
+    face();
     clock.setAttribute('aria-valuenow', String(second));
     clock.setAttribute('aria-valuetext', big + small);
     const heard = duration ? time / duration : 0;
-    const light = lightAt(heard);
-    portrait?.light(light);
-    numbersIn(light).forEach((ink, i) => clock.style.setProperty(`--ink-${i}`, ink));
+    shine();
+    numbersIn(lightAt(heard)).forEach((ink, i) => clock.style.setProperty(`--ink-${i}`, ink));
     clock.style.setProperty('--lamp-at', String(heard));
   };
 
@@ -94,10 +120,10 @@ export function mount(player: HTMLElement) {
   const label = (text: string) => (toggle.textContent = text);
 
   // The music.
-  let widget: Awaited<ReturnType<typeof connect>> | undefined;
   let connecting = false;
   let silent = 0;
   const play = () => {
+    widget!.setVolume(loudness(volume.level()));
     widget!.play();
     // Some browsers only let sound start from a press inside SoundCloud's own player, so then it shows up.
     clearTimeout(silent);

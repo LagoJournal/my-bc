@@ -48,6 +48,8 @@ export interface Light {
   /** Strength of the lamp's glow in the air, and where it stands across the picture, from 0 to 1. */
   haze?: number;
   across?: number;
+  /** How strong all of the light is. 1 is the picture as it was taken. */
+  power?: number;
 }
 export type Colour = [number, number, number];
 
@@ -134,7 +136,7 @@ const filmShader = /* glsl */ `
 varying vec2 at;
 uniform sampler2D picture, glowSmall, glowLarge, noise;
 uniform vec2 shift, tile;
-uniform float fadeFrom, fadeTo, haze, across, stops[6];
+uniform float fadeFrom, fadeTo, haze, across, power, stops[6];
 uniform vec3 inks[6];
 float light(vec2 p) {
   vec2 seen = texture2D(picture, p).rg;
@@ -146,7 +148,7 @@ float light(vec2 p) {
     float core = exp(-pow(away.x / .10, 2.) - pow(away.y / .34, 2.));
     v = v * (.36 + .5 * exp(-pow(away.x / .55, 2.))) + haze * ((broad + core) * .26 * (1. - .8 * seen.g) + core * .04);
   }
-  return pow(clamp(v, 0., 1.), .92) * smoothstep(fadeTo, fadeFrom, p.y);
+  return pow(clamp(v * power, 0., 1.), .92) * smoothstep(fadeTo, fadeFrom, p.y);
 }
 vec3 ink(float v) {
   vec3 c = inks[0];
@@ -288,7 +290,7 @@ export async function start(
     picture: { value: focused.texture }, glowSmall: { value: glowSmall.texture }, glowLarge: { value: glowLarge.texture },
     noise: { value: grain() }, shift: { value: new Vector2() }, tile: { value: new Vector2() },
     fadeFrom: { value: 0 }, fadeTo: { value: -1 },
-    haze: { value: 0 }, across: { value: 0 }, stops: { value: [] }, inks: { value: [] },
+    haze: { value: 0 }, across: { value: 0 }, power: { value: 1 }, stops: { value: [] }, inks: { value: [] },
   });
   const run = (material: ShaderMaterial, to: WebGLRenderTarget | null) => {
     screen.material = material;
@@ -357,6 +359,8 @@ export async function start(
     draw();
   };
 
+  let strength = 1; // the light eases towards it
+  let tooSlow = false;
   const take = (shot: Shot) => {
     taken = shot;
     camera.fov = shot.lens;
@@ -371,10 +375,12 @@ export async function start(
     seen = 0;
     resize();
   };
-  const setLight = ({ lamp, inks, stops, haze = 0, across = 0 }: Light) => {
+  const setLight = ({ lamp, inks, stops, haze = 0, across = 0, power = 1 }: Light) => {
     lampFrom.value.set(...lamp).normalize();
     Object.assign(film.uniforms.haze!, { value: haze });
     Object.assign(film.uniforms.across!, { value: across });
+    strength = power;
+    if (still || tooSlow) film.uniforms.power!.value = power;
     Object.assign(film.uniforms.stops!, { value: stops });
     Object.assign(film.uniforms.inks!, { value: inks.map((ink) => new Vector3(...ink)) });
   };
@@ -399,7 +405,6 @@ export async function start(
   let lastGrain = 0;
   let pace = 33; // milliseconds between frames, averaged
   let paced = 0;
-  let tooSlow = false;
   const frame = (time: number) => {
     // Film speed is enough for something this slow.
     if (time - last < 30) return;
@@ -413,6 +418,7 @@ export async function start(
       } else {
         // Still too slow, so it rests as a sharp still picture.
         tooSlow = true;
+        film.uniforms.power!.value = strength;
         detail = 1;
         focus.uniforms.open!.value = 0;
         resize();
@@ -431,6 +437,7 @@ export async function start(
     eased.page += (page - eased.page) * ease;
 
     if (!still) {
+      film.uniforms.power!.value += (strength - film.uniforms.power!.value) * (1 - Math.exp(-step * 9));
       model.position.y = Math.sin(seen * 0.9) * 0.004;
       model.rotation.y = TURN + Math.sin(seen * 0.32) * 0.035 + eased.x * 0.05;
       model.rotation.x = Math.sin(seen * 0.23) * 0.008 + eased.y * 0.012;

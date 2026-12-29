@@ -12,6 +12,8 @@ interface Widget {
   pause(): void;
   seekTo(milliseconds: number): void;
   skip(index: number): void;
+  /** From 0 to 100. */
+  setVolume(volume: number): void;
   getSounds(tell: (sounds: Partial<Sound>[]) => void): void;
   getCurrentSound(tell: (sound: Sound | null) => void): void;
   getCurrentSoundIndex(tell: (index: number) => void): void;
