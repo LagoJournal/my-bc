@@ -1,12 +1,11 @@
 /**
- * A row of warehouses punched in a sheet. The houses stand still. The dots in their windows slowly
- * shrink and drift apart, then come back. In the first house they never go completely.
+ * A row of warehouses punched in a sheet, starting at the text column. Every window is empty, except
+ * in the first house: there the dots grow like a fungus. They creep out from a few spots and draw
+ * back, and the windows are never empty and never full.
  * The shapes are measured from the warehouse photo, in its own pixels.
  */
 const photo = { width: 800, height: 575 };
 const street = photo.width + 70;
-/** Milliseconds for the dots to leave and come back. */
-const breathe = 11000;
 const centers = [
   { x: 406, y: 168 },
   { x: 173, y: 361 },
@@ -51,7 +50,32 @@ const chance = (n: number) => {
   return wave - Math.floor(wave);
 };
 
-type Dot = { x: number; y: number; away: { x: number; y: number }; delay: number; phase: number; stays: boolean };
+/** `age` is 0 where the fungus started and 1 in the last place it reaches. */
+type Dot = { x: number; y: number; age: number; colony: number };
+
+/** Lets a fungus spread from hole to hole, faster through some than others, and notes when it arrives. */
+function grow(holes: { x: number; y: number }[], reach: number, colony: number): Dot[] {
+  const arrival = holes.map(() => Infinity);
+  // Three spots on the edge of the window, far from each other.
+  for (const spot of [0.4, 2.7, 4.4]) {
+    const angle = spot + colony * 1.7;
+    const side = holes.map(({ x, y }) => x * Math.cos(angle) + y * Math.sin(angle));
+    arrival[side.indexOf(Math.max(...side))] = chance(spot + colony) * reach * 3;
+  }
+  const waiting = new Set(holes.keys());
+  while (waiting.size) {
+    const next = [...waiting].reduce((a, b) => (arrival[a]! <= arrival[b]! ? a : b));
+    waiting.delete(next);
+    for (const other of waiting) {
+      const far = Math.hypot(holes[next]!.x - holes[other]!.x, holes[next]!.y - holes[other]!.y);
+      if (far > reach) continue;
+      const slow = 0.25 + 3 * chance(other * 3.7 + colony * 91) ** 2;
+      arrival[other] = Math.min(arrival[other]!, arrival[next]! + far * slow);
+    }
+  }
+  const order = [...holes.keys()].sort((a, b) => arrival[a]! - arrival[b]!);
+  return order.map((hole, place) => ({ ...holes[hole]!, age: place / holes.length, colony }));
+}
 
 class PunchedHouses extends HTMLElement {
   #stop?: () => void;
@@ -64,33 +88,33 @@ class PunchedHouses extends HTMLElement {
     const walls = document.createElement('canvas');
     const wallPen = walls.getContext('2d')!;
     let dots: Dot[] = [];
-    let radius = 0;
+    let fine = 0;
     let frame = 0;
     let clock = 0;
 
     const draw = () => {
       const { width, height } = canvas.getBoundingClientRect();
+      const t = clock / 1000;
       pen.clearRect(0, 0, width, height);
-      pen.fillStyle = getComputedStyle(this).getPropertyValue('--hole');
       pen.drawImage(walls, 0, 0, width, height);
+      pen.fillStyle = wallPen.fillStyle;
       pen.beginPath();
-      for (const { x, y, away, delay, phase, stays } of dots) {
-        // 0 is an open window, 1 is a window whose dots have all gone.
-        const breath = 0.5 - 0.5 * Math.cos((clock / breathe + phase) * 2 * Math.PI);
-        const gone = clamp(breath * 1.5 - delay * 0.5);
-        const smooth = gone * gone * (3 - 2 * gone);
-        const size = radius * (1 - (stays ? 0.45 : 1) * smooth);
-        if (size < 0.3) continue;
-        const px = x + away.x * smooth;
-        const py = y + away.y * smooth;
-        pen.moveTo(px + size, py);
-        pen.arc(px, py, size, 0, 7);
+      for (const { x, y, age, colony } of dots) {
+        // Two slow rhythms that never line up, so the growth doesn't look like a loop.
+        const front = 0.56 + 0.15 * Math.sin(t * 0.42 + colony * 2.1) + 0.07 * Math.sin(t * 0.17 + colony * 4);
+        // Patches that feed better wander through the window.
+        const food = 0.16 * Math.sin(x / (fine * 3.1) + t * 0.31) * Math.sin(y / (fine * 3.7) - t * 0.23 + colony);
+        const life = clamp((front + food - age) / 0.34);
+        const size = fine * 0.52 * Math.sqrt(life);
+        if (size < 0.25) continue;
+        pen.moveTo(x + size, y);
+        pen.arc(x, y, size, 0, 7);
       }
       pen.fill();
     };
 
     const measure = () => {
-      const { width, height, left } = canvas.getBoundingClientRect();
+      const { width, height } = canvas.getBoundingClientRect();
       if (!width) return;
       const sharp = Math.min(2, devicePixelRatio);
       for (const [sheet, ink] of [[canvas, pen], [walls, wallPen]] as const) {
@@ -98,43 +122,36 @@ class PunchedHouses extends HTMLElement {
         sheet.height = height * sharp;
         ink.setTransform(sharp, 0, 0, sharp, 0, 0);
       }
+      const pitch = Math.max(4.4, height / 33);
+      const scale = (height - 2) / (photo.height - 16);
+      /** Every hole of a grid with this pitch, with its place in the photo. */
+      const sheet = function* (step: number, until: number) {
+        for (let row = 0, py = height - step * 0.45; py > 0; row++, py -= step * 0.866) {
+          for (let px = ((row % 2) * step) / 2; px < until; px += step) {
+            const along = px / scale + 22;
+            yield { px, py, x: along % street, y: photo.height - (height - py) / scale };
+          }
+        }
+      };
+
       wallPen.fillStyle = getComputedStyle(this).getPropertyValue('--hole');
       wallPen.beginPath();
-      const pitch = Math.max(4.4, height / 33);
-      radius = pitch * 0.5;
-      // The first house starts at the text column, and the row stands on the lower edge of the band.
-      const scale = (height - 2) / (photo.height - 16);
-      const start = this.getBoundingClientRect().left - left - 22 * scale;
-      dots = [];
-      for (let row = 0, py = height - pitch * 0.45; py > 0; row++, py -= pitch * 0.866) {
-        for (let px = ((row % 2) * pitch) / 2; px < width + pitch; px += pitch) {
-          const along = (px - start) / scale;
-          const house = Math.floor(along / street);
-          const x = along - house * street;
-          const y = photo.height - (height - py) / scale;
-          if (windows(x, y) > 3) {
-            const middle = centers.reduce((a, b) => (Math.hypot(x - a.x, y - a.y) < Math.hypot(x - b.x, y - b.y) ? a : b));
-            const luck = chance(px * 0.37 + py * 1.91);
-            const angle = Math.atan2(y - middle.y, x - middle.x) + (luck - 0.5) * 1.1;
-            const reach = radius * (4 + 8 * chance(px + py * 0.53)) * (house ? 1 : 0.5);
-            dots.push({
-              x: px,
-              y: py,
-              away: { x: Math.cos(angle) * reach, y: Math.sin(angle) * reach },
-              // The edge of a window goes first, its middle last.
-              delay: 0.65 * clamp(windows(x, y) / 72) + 0.35 * luck,
-              phase: house ? chance(house + 40) : 0,
-              stays: house === 0,
-            });
-            continue;
-          }
-          const size = radius * wall(x, y);
-          if (size < 0.3) continue;
-          wallPen.moveTo(px + size, py);
-          wallPen.arc(px, py, size, 0, 7);
-        }
+      for (const { px, py, x, y } of sheet(pitch, width + pitch)) {
+        const size = pitch * 0.5 * wall(x, y);
+        if (size < 0.3) continue;
+        wallPen.moveTo(px + size, py);
+        wallPen.arc(px, py, size, 0, 7);
       }
       wallPen.fill();
+
+      fine = pitch * 0.62;
+      const panes: { x: number; y: number }[][] = centers.map(() => []);
+      for (const { px, py, x, y } of sheet(fine, photo.width * scale)) {
+        if (windows(x, y) < 2) continue;
+        const far = centers.map((middle) => Math.hypot(x - middle.x, y - middle.y));
+        panes[far.indexOf(Math.min(...far))]!.push({ x: px, y: py });
+      }
+      dots = panes.flatMap((holes, colony) => grow(holes, fine * 1.1, colony));
       draw();
     };
 
