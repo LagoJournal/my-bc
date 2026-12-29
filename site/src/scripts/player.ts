@@ -118,6 +118,8 @@ export function mount(player: HTMLElement) {
 
   const tell = (text = '') => (note.textContent = text);
   const label = (text: string) => (toggle.textContent = text);
+  /** While a set loads, the cursor's disc spins. */
+  const setBusy = (now: boolean) => player.setAttribute('aria-busy', String(now));
 
   // The music.
   let connecting = false;
@@ -130,6 +132,7 @@ export function mount(player: HTMLElement) {
     silent = window.setTimeout(() => {
       if (playing) return;
       player.classList.add('needs-press');
+      setBusy(false);
       label('Play');
       tell("Your browser wants you to press play on SoundCloud's player, once.");
     }, 6000);
@@ -141,6 +144,7 @@ export function mount(player: HTMLElement) {
     portrait?.nod(now ? 1 : 0);
     place();
     if (!now) return;
+    setBusy(false);
     clearTimeout(silent);
     player.classList.remove('needs-press');
     tell();
@@ -149,6 +153,7 @@ export function mount(player: HTMLElement) {
     if (connecting) return;
     connecting = true;
     label('Loading');
+    setBusy(true);
     tell();
     try {
       widget = await connect(find('.soundcloud'), player.dataset.playlist!, {
@@ -184,6 +189,7 @@ export function mount(player: HTMLElement) {
       console.warn('The set did not load:', error);
       connecting = false;
       label('Try again');
+      setBusy(false);
       tell("SoundCloud isn't answering. The link below opens the set there.");
     }
   };

@@ -1,7 +1,7 @@
 /* The player. Folded it is a strip, then a record sleeve, then the whole screen. */
 .player { position: fixed; z-index: 21; right: 24px; bottom: 24px; color: #fff; font-size: 16px; line-height: 1.2; letter-spacing: -.02em; transition: transform .5s cubic-bezier(.3, 1.2, .5, 1), visibility .5s; }
 .player.away { visibility: hidden; transform: translateY(130px); }
-.player button { border: 0; padding: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; cursor: pointer; }
+.player button { border: 0; padding: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; cursor: var(--cursor-pointer, pointer); }
 .player :focus-visible { outline: 2px solid #fff; outline-offset: -3px; }
 .player .set > * { display: block; }
 
@@ -25,8 +25,10 @@
 .sheet .set { left: 18px; right: 60px; top: 15px; font-size: 20px; line-height: 1.04; letter-spacing: -.045em; text-shadow: 0 0 14px rgba(23, 40, 46, .9); pointer-events: none; text-wrap: balance; }
 .sheet .less { right: 2px; top: 2px; width: 48px; height: 48px; font-size: 26px; text-shadow: 0 0 12px rgba(23, 40, 46, .9); }
 
-.clock { left: 14px; bottom: calc(58px + var(--row, 0px)); padding-right: .08em; font-size: 94px; line-height: .9; letter-spacing: -.075em; white-space: nowrap; font-variant-numeric: tabular-nums; cursor: ew-resize; user-select: none; -webkit-user-select: none; touch-action: pan-y; color: transparent; background: radial-gradient(ellipse 2.8em 1.6em at calc(var(--lamp-at, 0) * 3.2em) -10%, var(--ink-0), var(--ink-1) 55%, var(--ink-2)); -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 0 9px rgba(23, 40, 46, .55)); }
+.clock { left: 14px; bottom: calc(58px + var(--row, 0px)); padding-right: .08em; font-size: 94px; line-height: .9; letter-spacing: -.075em; white-space: nowrap; font-variant-numeric: tabular-nums; cursor: var(--cursor-grab, grab); user-select: none; -webkit-user-select: none; touch-action: pan-y; color: transparent; background: radial-gradient(ellipse 2.8em 1.6em at calc(var(--lamp-at, 0) * 3.2em) -10%, var(--ink-0), var(--ink-1) 55%, var(--ink-2)); -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 0 9px rgba(23, 40, 46, .55)); }
 .clock span { font-weight: 400; }
+.clock:active, .volume:active { cursor: var(--cursor-grabbing, grabbing); }
+.player[aria-busy="true"] .sheet, .player[aria-busy="true"] .sheet button { cursor: var(--cursor-progress, progress); animation: cursor-progress 1s step-end infinite; }
 
 .keys { left: 18px; right: 18px; bottom: 0; display: flex; align-items: center; gap: 16px; height: 54px; }
 .keys button, .keys a { min-height: 44px; }
@@ -36,7 +38,7 @@
 .keys .toggle { font-weight: 700; }
 .keys .next[hidden] { display: none; }
 /* Dragged like the clock: right or up is louder. */
-.volume { display: inline-flex; align-items: center; gap: .28em; min-height: 44px; white-space: nowrap; font-variant-numeric: tabular-nums; cursor: ew-resize; user-select: none; -webkit-user-select: none; touch-action: none; }
+.volume { display: inline-flex; align-items: center; gap: .28em; min-height: 44px; white-space: nowrap; font-variant-numeric: tabular-nums; cursor: var(--cursor-grab, grab); user-select: none; -webkit-user-select: none; touch-action: none; }
 .player:not(.has-volume) .volume { display: none; }
 /* In the corner the words need a second row for it. */
 .has-volume:not(.full) { --row: 34px; }
@@ -75,5 +77,6 @@
   .full.needs-press .soundcloud { bottom: calc(26vw + 184px); }
 }
 @media (prefers-reduced-motion: reduce) {
+  .player[aria-busy="true"] .sheet, .player[aria-busy="true"] .sheet button { animation: none; }
   .player, .picture canvas { transition: none; }
 }
