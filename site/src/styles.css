@@ -76,7 +76,7 @@ body { margin: 0; font-family: Heros, 'Helvetica Neue', Helvetica, Arial, sans-s
 .mii.is-live canvas { opacity: 1; }
 .notes { padding-bottom: clamp(20px, 3vw, 48px); }
 .note { display: grid; grid-template-columns: minmax(170px, 1fr) 3fr; gap: 18px clamp(24px, 4vw, 64px); padding-top: clamp(30px, 3.6vw, 54px); padding-bottom: clamp(38px, 4.6vw, 70px); text-decoration: none; }
-.note-published { background: var(--lamp); color: #000; }
+.note-published { background: var(--band, var(--lamp)); color: var(--band-text, #000); }
 .note-in-progress { color: #b3c2c3; }
 .note a:focus-visible, .note-published:focus-visible { outline-color: #fff; outline-offset: -6px; }
 .facts > span { display: block; }

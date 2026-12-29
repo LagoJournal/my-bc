@@ -13,7 +13,7 @@ export interface Note {
   topic: string;
   /** Title in two weights: regular, then bold. */
   title: [regular: string, bold: string];
-  ornament: 'holes' | 'panes' | 'settle';
+  ornament: 'holes' | 'panes' | 'houses';
   /** Decides the icon in the browser tab. */
   subject: Subject;
 }
@@ -23,6 +23,8 @@ export interface PublishedNote extends Note {
   written: string;
   /** Topic colour, used for links and the large sentence. */
   accent: string;
+  /** Its colours on the home. Without them, the band is lamp yellow with black text. */
+  band?: { background: string; text: string; closed: string; lit: string };
   header: { photo: ImageMetadata; alt: string; position: string };
   /** A sentence from the note, set large where it stands, and the words in bold. */
   large?: { sentence: string; bold: string };
@@ -41,7 +43,8 @@ export const notes: (PublishedNote | NoteInProgress)[] = [
     title: ['What happened to', 'renting houses on the blockchain'],
     written: 'December 2026',
     accent: '#a34a1c',
-    ornament: 'settle',
+    band: { background: '#3b1a12', text: '#f6d9c4', closed: '#57291c', lit: '#ff9d5c' },
+    ornament: 'houses',
     subject: 'Blockchain',
     header: {
       photo: warehouse,
@@ -72,15 +75,6 @@ export const notes: (PublishedNote | NoteInProgress)[] = [
         'An approval can have no amount or time limit, so you may have signed something that keeps operating in the future without you noticing.',
       bold: 'no amount or time limit',
     },
-  },
-  {
-    status: 'in progress',
-    folder: 'piggy-bank',
-    topic: 'Piggy bank',
-    title: ['A contract that holds', "other people's ETH"],
-    summary: "I'm finding and fixing its bugs. The note comes when it's solved.",
-    ornament: 'panes',
-    subject: 'Security',
   },
 ];
 
