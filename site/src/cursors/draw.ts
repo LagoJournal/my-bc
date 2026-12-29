@@ -10,17 +10,15 @@ interface Ink {
   line: string;
   /** The line while something is pressed or can be pressed. */
   deep: string;
-  /** Printed on the back of the hand. */
-  number: 1 | 2 | 3 | 4 | 5;
 }
 
 /** One ink per subject, like the Mii in the browser tab. */
 export const inks: Record<Icon, Ink> = {
-  night: { colour: '#1f8fa6', line: '#1a7892', deep: '#0e5364', number: 1 },
-  fluorescent: { colour: '#5c9e3a', line: '#4e8a31', deep: '#2f5c1c', number: 2 },
-  sky: { colour: '#2f80d8', line: '#286fbd', deep: '#17477f', number: 3 },
-  lamp: { colour: '#f0a400', line: '#d18b00', deep: '#8a5200', number: 4 },
-  bleached: { colour: '#7f9fa3', line: '#6c8b90', deep: '#3f5a5e', number: 5 },
+  night: { colour: '#1f8fa6', line: '#1a7892', deep: '#0e5364' },
+  fluorescent: { colour: '#5c9e3a', line: '#4e8a31', deep: '#2f5c1c' },
+  sky: { colour: '#2f80d8', line: '#286fbd', deep: '#17477f' },
+  lamp: { colour: '#f0a400', line: '#d18b00', deep: '#8a5200' },
+  bleached: { colour: '#7f9fa3', line: '#6c8b90', deep: '#3f5a5e' },
 };
 
 type Finger = [x: number, y: number, toX: number, toY: number, radius: number];
@@ -58,14 +56,6 @@ export function tip(pose: 'point' | 'press'): [number, number] {
   return [48 + dx * Math.cos(angle) - dy * Math.sin(angle), 52 + dx * Math.sin(angle) + dy * Math.cos(angle) + LIFT];
 }
 
-const NUMBERS = {
-  1: 'M-4 -5.5L1.5 -8V8',
-  2: 'M-8 -7H5Q8 -7 8 -4V-3Q8 0 5 0H-5Q-8 0 -8 3V7H8.5',
-  3: 'M-8 -7H5Q8 -7 8 -4V4Q8 7 5 7H-8M-4 0H8',
-  4: 'M4 8V-7.5L-8 3.4H9',
-  5: 'M8 -7H-7.6V-1H5Q8 -1 8 2V4Q8 7 5 7H-8',
-};
-
 const limb = ([x, y, toX, toY, radius]: Finger, grow: number, colour: string) =>
   `<path d="M${x} ${y}L${toX} ${toY}" stroke="${colour}" stroke-width="${2 * radius + grow}" stroke-linecap="round"/>`;
 const solid = (d: string, grow: number, colour: string) =>
@@ -88,11 +78,10 @@ const strokes = (d: string, line: string, width = 5.4) =>
   `<path d="${d}" stroke="${line}" stroke-width="${width + 7}"/><path d="${d}" stroke="#fff" stroke-width="${width}"/>`;
 
 function hand(pose: Pose, ink: Ink, line = ink.line) {
-  const shape: Shape = (grow, colour) => 
+  const shape: Shape = (grow, colour) =>
     POSES[pose].map((finger) => limb(finger as Finger, grow, colour)).join('') + solid(PALM, grow, colour) + solid(pose === 'open' ? OPEN_WEB : WEB, grow, colour);
   const between = pose === 'open' ? '' : `<path d="${NICKS}" fill="${line}" stroke="${line}" stroke-width="1"/>`;
-  return `<g transform="translate(0 ${LIFT}) rotate(${TILT} 48 52)">${bathe(shape, ink, line, [pose === 'open' ? 40 : 48, 90], OUTLINE)}${between}
-    <path transform="translate(51 75.5) scale(.79)" d="${NUMBERS[ink.number]}" stroke="#fff" stroke-width="4"/></g>`;
+  return `<g transform="translate(0 ${LIFT}) rotate(${TILT} 48 52)">${bathe(shape, ink, line, [pose === 'open' ? 40 : 48, 90], OUTLINE)}${between}</g>`;
 }
 
 /** A sheet to resize, with the arrow of its direction. */
@@ -127,7 +116,6 @@ function arrow(x: number, y: number, toX: number, toY: number, head = 8) {
 
 const PIN = 'M69 88Q54 71.5 54 63A15 15 0 0 1 84 63Q84 71.5 69 88Z';
 const PEN = 'M10 10L25 15L83 73Q87 78 82 83Q78 87 73 83L15 25Z';
-const GLASSES = 'M55.5 63.5H67L66 70.5Q62 74.5 58 71.5ZM71 63.5H82.5L80 71.5Q76 74.5 72 70.5ZM66 64.5H72';
 
 const lens = (ink: Ink, sign: string) =>
   strokes('M60 60L84 84', ink.line, 8) +
@@ -143,9 +131,6 @@ export const drawings = {
   fist: (ink) => hand('fist', ink, ink.deep),
   help: (ink) => hand('point', ink) + strokes('M61.5 55Q62 47.5 69.5 47.5Q78 47.5 78 55Q78 60 73.5 62.5Q69.8 64.6 69.8 69.5M69.8 80v.2', ink.line, 5.6),
   out: (ink) => hand('point', ink, ink.deep) + solid(PIN, 8, ink.deep) + solid(PIN, 0, '#fff') + `<circle cx="69" cy="63" r="5.4" fill="${ink.colour}"/>`,
-  mii: (ink) =>
-    hand('point', ink) +
-    badge(ink.line, `<path d="${GLASSES}" fill="${ink.deep}" stroke="${ink.deep}" stroke-width="2.4"/><path d="M64 79.5Q69 82 74 79" stroke="${ink.deep}" stroke-width="3"/>`),
   copy: (ink) => hand('point', ink) + badge(ink.line, `<path d="M69 60V78M60 69H78" stroke="${ink.colour}" stroke-width="5.4"/>`),
   menu: (ink) => hand('point', ink) + badge(ink.line, `<path d="M60.5 62H77.5M60.5 69H77.5M60.5 76H77.5" stroke="${ink.colour}" stroke-width="4"/>`),
   working: (ink, turn) => hand('point', ink) + disc(69, 69, 18, turn, ink),

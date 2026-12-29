@@ -32,7 +32,6 @@ a[href^="http"], .player a { cursor: var(--cursor-outside, pointer); }
 /* The finger goes down on anything that uses the pointer. */
 :active { --cursor-pointer: var(--cursor-press); }
 .text p, p.intro, .heading h1, p.summary, input { cursor: var(--cursor-text, text); }
-.hello { cursor: var(--cursor-mii, default); }
 
 /* Navigation and footer */
 .nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0 clamp(18px, 2.4vw, 36px); padding-top: clamp(10px, 1.6vw, 24px); }

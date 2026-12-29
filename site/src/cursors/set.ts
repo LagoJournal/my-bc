@@ -34,7 +34,6 @@ export const cursors: Record<string, Cursor> = {
   'vertical-text': { drawing: 'text-down', otherwise: 'vertical-text' },
   write: { drawing: 'pen', at: [3, 3], otherwise: 'text' },
   outside: { drawing: 'out', at: FINGER, otherwise: 'pointer' },
-  mii: { drawing: 'mii', at: FINGER, otherwise: 'default' },
   help: { drawing: 'help', at: FINGER, otherwise: 'help' },
   progress: { drawing: 'working', at: FINGER, otherwise: 'progress', spins: true },
   wait: { drawing: 'wait', otherwise: 'wait', spins: true },
