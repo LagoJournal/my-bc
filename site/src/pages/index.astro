@@ -7,6 +7,7 @@ import Logo from '../components/Logo.astro';
 import Mii from '../components/Mii.astro';
 import Nav from '../components/Nav.astro';
 import Panes from '../components/Panes.astro';
+import Tunnel from '../components/Tunnel.astro';
 import Base from '../layouts/Base.astro';
 import { notes, published, readNote } from '../notes';
 
@@ -63,9 +64,9 @@ const openings = new Map(
     </div>
     <section id="notes" aria-label="Notes" class="notes">
       {
-        notes.map((note) => {
+        notes.map((note, index) => {
           const Ornament = ornaments[note.ornament];
-          return note.status === 'published' ? (
+          const band = note.status === 'published' ? (
             <a
               class="note note-published wide"
               href={`/${note.folder}/`}
@@ -100,6 +101,12 @@ const openings = new Map(
                 <Ornament />
               </div>
             </div>
+          );
+          return (
+            <>
+              {index === 1 && <Tunnel />}
+              {band}
+            </>
           );
         })
       }
