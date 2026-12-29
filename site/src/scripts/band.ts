@@ -4,9 +4,8 @@
  */
 import {
   Camera, DataTexture, HalfFloatType, LinearFilter, LinearSRGBColorSpace, Mesh, NoColorSpace, PlaneGeometry,
-  RepeatWrapping, ShaderMaterial, Texture, Vector2, WebGLRenderer, WebGLRenderTarget,
+  RepeatWrapping, ShaderMaterial, Texture, Vector2, Vector3, Vector4, WebGLRenderer, WebGLRenderTarget,
 } from 'three';
-import type { Vector4 } from 'three';
 
 export const WIDE = 1440;
 export const TALL = 220;
@@ -37,18 +36,22 @@ void main() {
 /** The film: glow around the lights, slight colour fringing, contrast and grain. */
 const FILM = `
 varying vec2 at;
-uniform sampler2D picture, glow, haze, grain;
+uniform sampler2D picture, soft, glow, haze, grain;
 uniform vec2 size;
+uniform vec4 mist;
+uniform vec3 lift;
 uniform float seed;
 vec3 see(vec2 q) {
-  vec3 g = texture2D(glow, q).rgb * .40 + texture2D(haze, q).rgb * .38;
-  return 1. - (1. - min(texture2D(picture, q).rgb, 1.)) * (1. - min(g, 1.));
+  vec3 g = texture2D(glow, q).rgb * mist.y + texture2D(haze, q).rgb * mist.z;
+  vec3 c = mix(texture2D(picture, q).rgb, texture2D(soft, q).rgb, mist.x);
+  return 1. - (1. - min(c, 1.)) * (1. - min(g, 1.));
 }
 void main() {
   vec2 o = (at - .5) * vec2(.0005, .0014);
   vec3 c = vec3(see(at - o).r, see(at).g, see(at + o).b);
   float m = dot(c, vec3(.4, .5, .1));
-  c = mix(c, c * c * (3. - 2. * c), .22);
+  c = mix(c, c * c * (3. - 2. * c), mist.w);
+  c += lift * (1. - c);
   float n = texture2D(grain, at * size / 200. + vec2(seed * .37, seed * .71)).r - .5;
   c += n * vec3(.10, .08, .02) * (.45 + sqrt(clamp(m * (1. - m), 0., 1.)));
   gl_FragColor = vec4(c, 1.);
@@ -118,6 +121,8 @@ export interface Now {
 
 export interface Scene {
   material: ShaderMaterial;
+  /** How soft the lens is, how strong the glow close to the lights and far from them, the contrast, and the air over the dark. */
+  mist?: { soft: number; near: number; far: number; contrast: number; lift: [number, number, number] };
   /** Part of the strip on show: left, right, top, bottom. */
   view: Vector4;
   /** Narrow screens stay around this place in the strip. */
@@ -158,10 +163,15 @@ export async function startBand(band: HTMLElement, make: (paint: Paint) => Promi
 
   const target = () => new WebGLRenderTarget(1, 1, { depthBuffer: false, type: HalfFloatType });
   const shot = target(), glowHalf = target(), glow = target(), hazeHalf = target(), haze = target();
-  const targets = [shot, glowHalf, glow, hazeHalf, haze];
+  const softHalf = target(), soft = target();
+  const targets = [shot, softHalf, soft, glowHalf, glow, hazeHalf, haze];
   const noise = grain();
   const blur = pass(BLUR, { picture: null, reach: new Vector2(), cut: 0 });
-  const film = pass(FILM, { picture: shot.texture, glow: glow.texture, haze: haze.texture, grain: noise, size: new Vector2(), seed: 0 });
+  const { mist = { soft: 0, near: 0.4, far: 0.38, contrast: 0.22, lift: [0, 0, 0] } } = scene;
+  const film = pass(FILM, {
+    picture: shot.texture, soft: soft.texture, mist: new Vector4(mist.soft, mist.near, mist.far, mist.contrast), lift: new Vector3(...mist.lift),
+    glow: glow.texture, haze: haze.texture, grain: noise, size: new Vector2(), seed: 0,
+  });
 
   let width = 1;
   let height = 1;
@@ -173,7 +183,7 @@ export async function startBand(band: HTMLElement, make: (paint: Paint) => Promi
     const density = Math.min(2, devicePixelRatio || 1);
     renderer.setPixelRatio(density);
     renderer.setSize(width, height, false);
-    const parts: [WebGLRenderTarget, number][] = [[shot, 1], [glowHalf, 3], [glow, 3], [hazeHalf, 6], [haze, 6]];
+    const parts: [WebGLRenderTarget, number][] = [[shot, 1], [softHalf, 2.5], [soft, 2.5], [glowHalf, 3], [glow, 3], [hazeHalf, 6], [haze, 6]];
     for (const [part, share] of parts) part.setSize(Math.ceil((width * density) / share), Math.ceil((height * density) / share));
     film.uniforms.size.value.set(width, height);
 
@@ -255,6 +265,7 @@ export async function startBand(band: HTMLElement, make: (paint: Paint) => Promi
   };
   const draw = () => {
     paint(scene.material, shot);
+    if (mist.soft) soften(shot, softHalf, soft, 1.1);
     soften(shot, glowHalf, glow, 1.8, 0.74);
     soften(glow, hazeHalf, haze, 8);
     paint(film.material, null);
