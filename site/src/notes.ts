@@ -39,7 +39,7 @@ export const notes: (PublishedNote | NoteInProgress)[] = [
   {
     status: 'published',
     folder: 'agent-allowance',
-    topic: 'Agent allowance',
+    topic: 'Trust in the future',
     title: ['What happened to', 'renting houses on the blockchain'],
     written: 'December 2026',
     accent: '#a34a1c',
