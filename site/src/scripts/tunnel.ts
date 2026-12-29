@@ -1,7 +1,8 @@
 /**
  * The tunnel between two notes, live. The place was rendered once in Blender with its distances, and the Mii as a
  * short run of frames under the same lamps, so the light and the shadows are the real ones. Here the camera moves
- * a little inside the picture, light runs through the tunnel on scroll, and the television and the Mii react.
+ * a little inside the picture, a wave of light runs through the lamps on scroll, the lamps light up where the pointer
+ * is, and the television and the Mii react.
  * All sizes are in units of the strip, 1440 by 220.
  */
 import {
@@ -38,7 +39,8 @@ uniform sampler2D place, distances, shadow, mii;
 uniform vec4 view, miiBox, shadowBox;
 uniform vec3 camera;
 uniform vec2 s0, s1, s2, s3;
-uniform float run, rush, hum, snow, time, frameA, frameB, blend;
+uniform vec2 spot;
+uniform float over, run, rush, hum, snow, time, frameA, frameB, blend;
 const vec2 C = vec2(${float(WIDE / 2)}, ${float(HORIZON)});
 
 vec2 inPicture(vec2 q) {
@@ -47,11 +49,15 @@ vec2 inPicture(vec2 q) {
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9, 78.2)) + time * 3.1) * 43758.5); }
 /** Where a point at this distance was before the camera moved. */
 vec2 before(vec2 p, float d) { return ((p - C) * (d - camera.z) + camera.xy * ${float(LENS)}) / d + C; }
-/** Light that runs through the tunnel. */
-float pulse(float d) {
-  float w = fract((d - run) / 18.) * 18.;
-  return 1. + rush * (exp(-pow((w - 9.) / 2.4, 2.)) * .8 - .14) + hum;
+float distanceAt(vec2 q) { return max(1. / max(texture2D(distances, inPicture(q)).r * .6, .004), 1.2); }
+/** The lamps at this distance: a wave runs through them on scroll, and the ones the pointer is at light up while the rest go down. */
+float lamps(float d, float at) {
+  float w = fract((d - run) / 18.) * 18., n = log(d / at) / .38;
+  float wave = exp(-pow((w - 9.) / 2.6, 2.)) * 1.25 * smoothstep(48., 16., d) - .55;
+  return max(1. + rush * wave + over * (exp(-n * n) * .8 - .42) * (1. - .5 * rush) + hum, .12);
 }
+/** Lamps that go down turn orange, as sodium does. */
+vec3 warm(float light) { return pow(vec3(min(light, 1.)), vec3(.8, 1.15, 1.2)) * max(light, 1.); }
 float cross2(vec2 a, vec2 b) { return a.x * b.y - a.y * b.x; }
 vec4 miiFrame(vec2 u, float f) {
   vec2 cell = vec2(mod(f, ${float(MII.columns)}), floor(f / ${float(MII.columns)}));
@@ -61,15 +67,15 @@ vec4 miiFrame(vec2 u, float f) {
 
 void main() {
   vec2 p = vec2(mix(view.x, view.y, at.x), mix(view.z, view.w, 1. - at.y)), q = p;
-  float d = 8.;
+  float d = 8., near = distanceAt(spot);
   for (int i = 0; i < 6; i++) {
-    d = max(1. / max(texture2D(distances, inPicture(q)).r * .6, .004), 1.2);
+    d = distanceAt(q);
     q = before(p, d);
   }
   vec3 c = texture2D(place, inPicture(q)).rgb;
   vec2 k = (q - shadowBox.xy) / shadowBox.zw;
   if (k.x > 0. && k.x < 1. && k.y > 0. && k.y < 1.) c *= texture2D(shadow, vec2(k.x, 1. - k.y)).rgb;
-  c *= mix(1., pulse(d), .45 + dot(c, vec3(.33)));
+  c *= warm(mix(1., lamps(d, near), min(.7 + dot(c, vec3(.33)), 1.1)));
 
   // The television: green, or snow when something happens.
   vec2 e = before(p, ${float(SCREEN.distance)}), a = s1 - s0, b = s3 - s0, w = e - s0;
@@ -82,7 +88,7 @@ void main() {
   vec2 m = (before(p, ${float(MII.distance)}) - miiBox.xy) / miiBox.zw;
   if (m.x > 0. && m.x < 1. && m.y > 0. && m.y < 1.) {
     vec4 f = mix(miiFrame(m, frameA), miiFrame(m, frameB), blend);
-    c = c * (1. - f.a) + f.rgb * pulse(${float(MII.distance)});
+    c = c * (1. - f.a) + f.rgb * warm(lamps(${float(MII.distance)}, near));
   }
   gl_FragColor = vec4(c, 1.);
 }`;
@@ -187,7 +193,7 @@ export async function start(tunnel: HTMLElement): Promise<() => void> {
   const [s0, s1, s2, s3] = SCREEN.corners.map(([x, y]) => new Vector2(x, y));
   const scene = pass(TUNNEL, {
     place, distances, shadow, mii, view: new Vector4(), miiBox: new Vector4(...MII.box), shadowBox: new Vector4(...MII.shadow),
-    camera: new Vector3(), s0, s1, s2, s3, run: 0, rush: 0, hum: 0, snow: 0, time: 0, frameA: 0, frameB: 0, blend: 0,
+    camera: new Vector3(), s0, s1, s2, s3, spot: new Vector2(MIDDLE, TALL / 2), over: 0, run: 0, rush: 0, hum: 0, snow: 0, time: 0, frameA: 0, frameB: 0, blend: 0,
   });
   const blur = pass(BLUR, { picture: null, reach: new Vector2(), cut: 0 });
   const film = pass(FILM, { picture: shot.texture, glow: glow.texture, haze: haze.texture, grain: noise, size: new Vector2(), seed: 0 });
@@ -227,7 +233,7 @@ export async function start(tunnel: HTMLElement): Promise<() => void> {
 
   const step = (seconds: number) => {
     time += seconds;
-    scrolled *= Math.exp(-seconds * 2.2);
+    scrolled *= Math.exp(-seconds * 1.5);
     const speed = Math.min(34, Math.abs(scrolled));
     const ease = 1 - Math.exp(-seconds * 3);
     look.x += (pointer.x - look.x) * ease;
@@ -242,9 +248,20 @@ export async function start(tunnel: HTMLElement): Promise<() => void> {
 
     run += seconds * (3 + speed * 1.3) * (scrolled < 0 ? -1 : 1);
     scene.uniforms.run.value = run;
-    scene.uniforms.rush.value = Math.min(1, speed / 9);
+    scene.uniforms.rush.value = Math.min(1, speed / 6);
     scene.uniforms.hum.value = 0.012 * Math.sin(time * 21) * Math.sin(time * 1.7);
     scene.uniforms.time.value = time;
+
+    // The lamps follow the pointer through the tunnel.
+    const { view, spot, over } = scene.uniforms;
+    const follow = 1 - Math.exp(-seconds * 7);
+    if (pointer.over) {
+      const x = view.value.x + ((pointer.x + 1) / 2) * (view.value.y - view.value.x);
+      const y = view.value.z + ((pointer.y + 1) / 2) * (view.value.w - view.value.z);
+      spot.value.x += (x - spot.value.x) * follow;
+      spot.value.y += (y - spot.value.y) * follow;
+    }
+    over.value += ((pointer.over ? 1 : 0) - over.value) * (1 - Math.exp(-seconds * 4));
 
     // Pressed, the Mii turns its head to the reader, and back after a while.
     const pace = seconds * (called ? 1.25 : 1.6);
@@ -306,6 +323,7 @@ export async function start(tunnel: HTMLElement): Promise<() => void> {
     scrolled += (scrollY - lastScroll) * 0.09;
     lastScroll = scrollY;
   }, options);
+  document.documentElement.addEventListener('pointerleave', () => (pointer.over = false), options);
   window.addEventListener('pointermove', (event) => {
     const box = tunnel.getBoundingClientRect();
     pointer.x = (event.clientX / innerWidth) * 2 - 1;
