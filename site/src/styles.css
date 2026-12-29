@@ -83,6 +83,12 @@ a[href^="http"], .player a { cursor: var(--cursor-outside, pointer); }
 .mii canvas { opacity: 0; transition: opacity .6s; }
 .mii.is-live canvas { opacity: 1; }
 .notes { padding-bottom: clamp(20px, 3vw, 48px); }
+.tunnel { position: relative; height: clamp(180px, 15.28vw, 420px); overflow: hidden; background: #5a3206; touch-action: pan-y; }
+.tunnel canvas, .tunnel img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.tunnel img { object-fit: cover; object-position: 50% 100%; }
+.tunnel canvas { opacity: 0; transition: opacity .6s; }
+.tunnel.is-live canvas { opacity: 1; }
+.tunnel.is-on-mii { cursor: var(--cursor-pointer, pointer); }
 .note { display: grid; grid-template-columns: minmax(170px, 1fr) 3fr; gap: 18px clamp(24px, 4vw, 64px); padding-top: clamp(30px, 3.6vw, 54px); padding-bottom: clamp(38px, 4.6vw, 70px); text-decoration: none; }
 .note-published { background: var(--band, var(--lamp)); color: var(--band-text, #000); }
 .note-in-progress { color: #b3c2c3; }
