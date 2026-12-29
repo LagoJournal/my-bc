@@ -30,7 +30,8 @@ body { margin: 0; font-family: Heros, 'Helvetica Neue', Helvetica, Arial, sans-s
 .nav a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
 .nav .logo { font-family: Heros, Helvetica, Arial, sans-serif; font-size: 25px; letter-spacing: -.045em; }
 .nav a:hover, .night .foot a:hover { color: var(--lamp); }
-.foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 32px; padding-top: 28px; padding-bottom: 32px; font-size: 16px; line-height: 1.5; }
+/* The room below it is for the jar and the player, which stay in the bottom corners. */
+.foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 32px; padding-top: 28px; padding-bottom: 112px; font-size: 16px; line-height: 1.5; }
 .foot a { display: inline-flex; align-items: center; min-height: 44px; }
 
 /* Header art: one photo per page, full width */
