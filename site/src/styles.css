@@ -25,6 +25,15 @@ body { margin: 0; font-family: Heros, 'Helvetica Neue', Helvetica, Arial, sans-s
 .label { font-family: Michroma, Heros, sans-serif; font-size: 13px; line-height: 1.5; }
 .arrow { flex: none; }
 
+/* Cursors. The variables come from /cursors/<icon>.css, drawn in cursors/draw.ts. */
+body { cursor: var(--cursor-default, default); }
+a, button { cursor: var(--cursor-pointer, pointer); }
+a[href^="http"], .player a { cursor: var(--cursor-outside, pointer); }
+/* The finger goes down on anything that uses the pointer. */
+:active { --cursor-pointer: var(--cursor-press); }
+.text p, p.intro, .heading h1, p.summary, input { cursor: var(--cursor-text, text); }
+.hello { cursor: var(--cursor-mii, default); }
+
 /* Navigation and footer */
 .nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0 clamp(18px, 2.4vw, 36px); padding-top: clamp(10px, 1.6vw, 24px); }
 .nav a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }

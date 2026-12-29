@@ -6,7 +6,8 @@
 .channel img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 /* The glass of the screen. */
 .channel::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(172deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .03) 34%, transparent 36%); transition: opacity .3s; }
-button.channel { cursor: pointer; }
+button.channel { cursor: var(--cursor-pointer, pointer); }
+button.channel[data-print] { cursor: var(--cursor-zoom-in, zoom-in); }
 button.channel:is(:hover, :focus-visible) { z-index: 1; transform: scale(1.09); outline: 0; box-shadow: 0 0 0 4px #f4fbf8, 0 0 46px 10px rgba(196, 232, 230, .5); }
 button.channel:is(:hover, :focus-visible)::after { opacity: 0; }
 .channel-blank { display: grid; place-items: center; background: linear-gradient(rgba(150, 178, 182, .17), rgba(150, 178, 182, .09)); color: rgba(214, 230, 228, .34); font-size: clamp(15px, 1.6vw, 24px); letter-spacing: -.045em; }
@@ -17,17 +18,17 @@ button.channel:is(:hover, :focus-visible)::after { opacity: 0; }
 
 .room { position: fixed; z-index: 10; inset: 0; background: var(--night); }
 .room[hidden] { display: none; }
-.hall { --tall: min(66svh, 900px); --most: 58vw; display: flex; align-items: center; height: 100%; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scroll-padding-left: 24vw; scrollbar-width: none; cursor: zoom-out; }
+.hall { --tall: min(66svh, 900px); --most: 58vw; display: flex; align-items: center; height: 100%; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scroll-padding-left: 24vw; scrollbar-width: none; cursor: var(--cursor-zoom-out, zoom-out); }
 .hall::-webkit-scrollbar { display: none; }
 .hall::before, .hall::after { content: ""; flex: 0 0 58vw; }
 /* Each print has its own lamp above, and its light falls down the wall. */
-.print { position: relative; flex: none; margin: 0 min(8vw, 130px); padding: 0; border: 0; background: none; scroll-snap-align: center; cursor: pointer; }
+.print { position: relative; flex: none; margin: 0 min(8vw, 130px); padding: 0; border: 0; background: none; scroll-snap-align: center; cursor: var(--cursor-pointer, pointer); }
 .print::before { content: ""; position: absolute; inset: -30svh -13vw; background: radial-gradient(ellipse 50% 58% at 50% 30%, #4b8a92, rgba(52, 104, 113, .82) 34%, rgba(34, 68, 76, .5) 64%, transparent); }
 .print img { position: relative; display: block; height: min(var(--tall), var(--most) / var(--shape)); width: auto; box-shadow: 0 0 0 1px #0a1215, 0 26px 50px rgba(6, 14, 18, .6); }
 .print:focus-visible { outline: 0; }
 .print:focus-visible img { outline: 2px solid #eaf6f3; outline-offset: 6px; }
 
-.leave { position: absolute; right: calc(var(--edge) - 14px); top: 16px; width: 52px; height: 52px; border: 0; background: none; color: #fff; font: inherit; font-size: 40px; line-height: 1; cursor: pointer; }
+.leave { position: absolute; right: calc(var(--edge) - 14px); top: 16px; width: 52px; height: 52px; border: 0; background: none; color: #fff; font: inherit; font-size: 40px; line-height: 1; cursor: var(--cursor-pointer, pointer); }
 .leave:focus-visible { outline: 2px solid #fff; }
 .room-is-open { overflow: hidden; }
 ::view-transition-group(photo) { animation-duration: .55s; animation-timing-function: cubic-bezier(.3, .9, .3, 1); }
