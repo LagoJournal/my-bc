@@ -1,27 +1,12 @@
 ---
 /**
- * Openings, "yes or no": a street of houses made of windows, the ones from the videos.
- * They stayed dark. Three small lights are on: accounting, payments, an audit.
+ * Openings, "how much": Agustín's warehouse, punched in the orange sheet.
+ * Only the first house is alive: the dots in its three windows (accounting, payments and an audit)
+ * keep growing. The houses after it are empty.
  */
-const width = 22;
-const height = 18;
-const gap = 3;
-const floors = [1, 3, 5, 7, 7, 7]; // windows per floor, from the roof down
-const street = 9 * width; // a house and the space to the next one
-const lit = [[2, 2], [4, 4], [1, 5]]; // column, floor
-const house = floors.flatMap((count, floor) =>
-  Array.from({ length: count }, (_, i) => ({ x: ((7 - count) / 2 + i) * width, y: floor * height })),
-);
-const size = { width: width - gap, height: height - gap };
-const total = floors.length * height - gap;
 ---
 
-<svg class="ornament" aria-hidden="true" width="100%" height={total}>
-  <defs>
-    <pattern id="houses" width={street} height={total} patternUnits="userSpaceOnUse">
-      {house.map(({ x, y }) => <rect x={x} y={y} {...size} fill="var(--closed)" />)}
-    </pattern>
-  </defs>
-  <rect width="100%" height="100%" fill="url(#houses)"></rect>
-  {lit.map(([column = 0, floor = 0]) => <rect x={column * width} y={floor * height} {...size} fill="var(--lit)" />)}
-</svg>
+<punched-houses aria-hidden="true"><canvas></canvas></punched-houses>
+<script>
+  import '../scripts/houses';
+</script>

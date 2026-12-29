@@ -24,7 +24,7 @@ export interface PublishedNote extends Note {
   /** Topic colour, used for links and the large sentence. */
   accent: string;
   /** Its colours on the home. Without them, the band is lamp yellow with black text. */
-  band?: { background: string; text: string; closed: string; lit: string };
+  band?: { background: string; text: string; hole: string };
   header: { photo: ImageMetadata; alt: string; position: string };
   /** A sentence from the note, set large where it stands, and the words in bold. */
   large?: { sentence: string; bold: string };
@@ -43,7 +43,7 @@ export const notes: (PublishedNote | NoteInProgress)[] = [
     title: ['What happened to', 'renting houses on the blockchain'],
     written: 'December 2026',
     accent: '#a34a1c',
-    band: { background: '#3b1a12', text: '#f6d9c4', closed: '#57291c', lit: '#ff9d5c' },
+    band: { background: '#df7440', text: '#1d0b06', hole: '#2b120c' },
     ornament: 'houses',
     subject: 'Blockchain',
     header: {
