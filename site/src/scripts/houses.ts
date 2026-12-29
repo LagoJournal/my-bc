@@ -1,15 +1,20 @@
 /**
- * A sheet with a fixed grid of holes. A row of warehouses passes behind it, one step at a time,
- * and every house stops exactly behind the three windows that never close.
+ * A row of warehouses punched in a sheet. The houses stand still. The dots in their windows slowly
+ * shrink and drift apart, then come back. In the first house they never go completely.
  * The shapes are measured from the warehouse photo, in its own pixels.
  */
 const photo = { width: 800, height: 575 };
 const street = photo.width + 70;
-const rest = 3600;
-const move = 2600;
+/** Milliseconds for the dots to leave and come back. */
+const breathe = 11000;
+const centers = [
+  { x: 406, y: 168 },
+  { x: 173, y: 361 },
+  { x: 626, y: 361 },
+];
 
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
-/** 0 outside, 1 inside, with a soft edge so that moving holes swell instead of blinking. */
+/** 0 outside, 1 inside, with a soft edge so that the drawing isn't jagged. */
 const soft = (distance: number, edge = 7) => clamp(0.5 + distance / (2 * edge));
 
 function roof(x: number): number {
@@ -40,7 +45,13 @@ function wall(x: number, y: number): number {
   return inside * beams * shade * (1 - soft(windows(x, y) + 12));
 }
 
-const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2);
+/** The same number from 0 to 1 every time for the same hole. */
+const chance = (n: number) => {
+  const wave = Math.sin(n * 127.1) * 43758.5453;
+  return wave - Math.floor(wave);
+};
+
+type Dot = { x: number; y: number; away: { x: number; y: number }; delay: number; phase: number; stays: boolean };
 
 class PunchedHouses extends HTMLElement {
   #stop?: () => void;
@@ -49,21 +60,29 @@ class PunchedHouses extends HTMLElement {
     const canvas = this.querySelector('canvas')!;
     const pen = canvas.getContext('2d')!;
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let holes: { x: number; y: number; px: number; py: number; open: number }[] = [];
+    // The walls never change, so they are drawn once and kept as a picture.
+    const walls = document.createElement('canvas');
+    const wallPen = walls.getContext('2d')!;
+    let dots: Dot[] = [];
     let radius = 0;
     let frame = 0;
-    let timer = 0;
-    let seen = false;
+    let clock = 0;
 
-    const draw = (shift: number) => {
+    const draw = () => {
       const { width, height } = canvas.getBoundingClientRect();
       pen.clearRect(0, 0, width, height);
       pen.fillStyle = getComputedStyle(this).getPropertyValue('--hole');
+      pen.drawImage(walls, 0, 0, width, height);
       pen.beginPath();
-      for (const { x, y, px, py, open } of holes) {
-        const along = (((x + shift) % street) + street) % street;
-        const size = radius * Math.max(open, wall(along, y) * (1 - open));
-        if (size < 0.35) continue;
+      for (const { x, y, away, delay, phase, stays } of dots) {
+        // 0 is an open window, 1 is a window whose dots have all gone.
+        const breath = 0.5 - 0.5 * Math.cos((clock / breathe + phase) * 2 * Math.PI);
+        const gone = clamp(breath * 1.5 - delay * 0.5);
+        const smooth = gone * gone * (3 - 2 * gone);
+        const size = radius * (1 - (stays ? 0.45 : 1) * smooth);
+        if (size < 0.3) continue;
+        const px = x + away.x * smooth;
+        const py = y + away.y * smooth;
         pen.moveTo(px + size, py);
         pen.arc(px, py, size, 0, 7);
       }
@@ -74,54 +93,68 @@ class PunchedHouses extends HTMLElement {
       const { width, height, left } = canvas.getBoundingClientRect();
       if (!width) return;
       const sharp = Math.min(2, devicePixelRatio);
-      canvas.width = width * sharp;
-      canvas.height = height * sharp;
-      pen.setTransform(sharp, 0, 0, sharp, 0, 0);
-      const pitch = width < 600 ? 5.6 : 7.2;
+      for (const [sheet, ink] of [[canvas, pen], [walls, wallPen]] as const) {
+        sheet.width = width * sharp;
+        sheet.height = height * sharp;
+        ink.setTransform(sharp, 0, 0, sharp, 0, 0);
+      }
+      wallPen.fillStyle = getComputedStyle(this).getPropertyValue('--hole');
+      wallPen.beginPath();
+      const pitch = Math.max(4.4, height / 33);
       radius = pitch * 0.5;
-      // The house at rest starts at the text column, and stands on the lower edge of the band.
-      const scale = (height - 4) / (photo.height - 16);
+      // The first house starts at the text column, and the row stands on the lower edge of the band.
+      const scale = (height - 2) / (photo.height - 16);
       const start = this.getBoundingClientRect().left - left - 22 * scale;
-      holes = [];
+      dots = [];
       for (let row = 0, py = height - pitch * 0.45; py > 0; row++, py -= pitch * 0.866) {
         for (let px = ((row % 2) * pitch) / 2; px < width + pitch; px += pitch) {
-          const x = (px - start) / scale;
+          const along = (px - start) / scale;
+          const house = Math.floor(along / street);
+          const x = along - house * street;
           const y = photo.height - (height - py) / scale;
-          holes.push({ x, y, px, py, open: soft(windows(x, y)) });
+          if (windows(x, y) > 3) {
+            const middle = centers.reduce((a, b) => (Math.hypot(x - a.x, y - a.y) < Math.hypot(x - b.x, y - b.y) ? a : b));
+            const luck = chance(px * 0.37 + py * 1.91);
+            const angle = Math.atan2(y - middle.y, x - middle.x) + (luck - 0.5) * 1.1;
+            const reach = radius * (4 + 8 * chance(px + py * 0.53)) * (house ? 1 : 0.5);
+            dots.push({
+              x: px,
+              y: py,
+              away: { x: Math.cos(angle) * reach, y: Math.sin(angle) * reach },
+              // The edge of a window goes first, its middle last.
+              delay: 0.65 * clamp(windows(x, y) / 72) + 0.35 * luck,
+              phase: house ? chance(house + 40) : 0,
+              stays: house === 0,
+            });
+            continue;
+          }
+          const size = radius * wall(x, y);
+          if (size < 0.3) continue;
+          wallPen.moveTo(px + size, py);
+          wallPen.arc(px, py, size, 0, 7);
         }
       }
-      draw(0);
-    };
-
-    const step = () => {
-      const began = performance.now();
-      const tick = (now: number) => {
-        const t = clamp((now - began) / move);
-        draw(ease(t) * street);
-        if (t < 1) frame = requestAnimationFrame(tick);
-        else timer = window.setTimeout(step, rest);
-      };
-      frame = requestAnimationFrame(tick);
-    };
-    const pause = () => {
-      cancelAnimationFrame(frame);
-      clearTimeout(timer);
+      wallPen.fill();
+      draw();
     };
 
     const sizes = new ResizeObserver(measure);
     sizes.observe(canvas);
     const view = new IntersectionObserver(([entry]) => {
-      if (still || seen === entry!.isIntersecting) return;
-      seen = entry!.isIntersecting;
-      pause();
-      if (seen) {
-        draw(0);
-        timer = window.setTimeout(step, 1200);
-      }
+      cancelAnimationFrame(frame);
+      if (still || !entry!.isIntersecting) return;
+      let before = performance.now();
+      const tick = (now: number) => {
+        clock += Math.max(0, now - before);
+        before = now;
+        draw();
+        frame = requestAnimationFrame(tick);
+      };
+      frame = requestAnimationFrame(tick);
     });
     view.observe(canvas);
     this.#stop = () => {
-      pause();
+      cancelAnimationFrame(frame);
       sizes.disconnect();
       view.disconnect();
     };
