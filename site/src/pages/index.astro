@@ -7,7 +7,7 @@ import Logo from '../components/Logo.astro';
 import Mii from '../components/Mii.astro';
 import Nav from '../components/Nav.astro';
 import Panes from '../components/Panes.astro';
-import Tunnel from '../components/Tunnel.astro';
+import Sleeve from '../components/Sleeve.astro';
 import Base from '../layouts/Base.astro';
 import { notes, published, readNote } from '../notes';
 
@@ -104,12 +104,13 @@ const openings = new Map(
           );
           return (
             <>
-              {index === 1 && <Tunnel />}
+              {index === 1 && <Sleeve scene="tunnel" />}
               {band}
             </>
           );
         })
       }
     </section>
+    <Sleeve scene="pool" />
   </main>
 </Base>

@@ -1,0 +1,76 @@
+---
+/**
+ * A low picture across the page with Agustín's Mii far away in it, after a record sleeve.
+ * The still picture shows first, and stays if the live one can't run or the reader asked for less motion.
+ */
+import poolPhone from '../assets/pool/still-phone.webp';
+import pool from '../assets/pool/still.webp';
+import tunnelPhone from '../assets/tunnel/still-phone.webp';
+import tunnel from '../assets/tunnel/still.webp';
+
+interface Props {
+  scene: 'tunnel' | 'pool';
+}
+
+const { scene } = Astro.props;
+const { wide, phone, alt } = {
+  tunnel: {
+    wide: tunnel,
+    phone: tunnelPhone,
+    alt: "Agustín's Mii in a black suit, hands in the pockets, in a yellow brick tunnel. A television with a green screen leans against the wall.",
+  },
+  pool: {
+    wide: pool,
+    phone: poolPhone,
+    alt: "Agustín's Mii, barefoot and in black, crouched at the edge of an old indoor pool. The green water mirrors the tiled columns and a row of bright windows.",
+  },
+}[scene];
+---
+
+<div class={`sleeve sleeve-${scene}`} data-scene={scene}>
+  <picture>
+    <source media="(max-width: 599px)" srcset={phone.src} width={phone.width} height={phone.height} />
+    <img src={wide.src} width={wide.width} height={wide.height} loading="lazy" alt={alt} />
+  </picture>
+  <canvas aria-hidden="true"></canvas>
+</div>
+
+<script>
+  const scenes = { tunnel: () => import('../scripts/tunnel'), pool: () => import('../scripts/pool') };
+  let leave: (() => void)[] = [];
+
+  /** Starts the live picture when it is near. Returns how to stop it. */
+  function watch(sleeve: HTMLElement): () => void {
+    let stop: (() => void) | undefined;
+    let gone = false;
+    const near = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry?.isIntersecting) return;
+        near.disconnect();
+        scenes[sleeve.dataset.scene as keyof typeof scenes]()
+          .then(({ start }) => start(sleeve))
+          .then((end) => {
+            stop = end;
+            if (gone) stop();
+          })
+          .catch((error) => console.warn(`The ${sleeve.dataset.scene} stays still:`, error));
+      },
+      { rootMargin: '400px' },
+    );
+    near.observe(sleeve);
+    return () => {
+      gone = true;
+      near.disconnect();
+      stop?.();
+    };
+  }
+
+  document.addEventListener('astro:page-load', () => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    leave = [...document.querySelectorAll<HTMLElement>('.sleeve')].map(watch);
+  });
+  document.addEventListener('astro:after-swap', () => {
+    leave.forEach((stop) => stop());
+    leave = [];
+  });
+</script>
