@@ -180,11 +180,6 @@ memory-banks canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .agent > .diagram { padding-bottom: clamp(72px, 9vw, 140px); }
 .diagram figcaption { max-width: calc(860px + 2 * var(--edge)); margin-bottom: clamp(32px, 4vw, 56px); }
 dot-diagram, dot-diagram canvas { display: block; width: 100%; }
-.diagram ul { margin: 36px 0 0; list-style: none; display: flex; flex-wrap: wrap; gap: 10px 44px; font-size: 17px; }
-.diagram li { display: flex; gap: 12px; line-height: 1.3; }
-.diagram li::before { content: ''; flex: none; box-sizing: border-box; width: 12px; height: 12px; margin-top: 5px; background: #78deeb; }
-.diagram .owner::before { background: #ffb020; }
-.diagram .refused::before { background: none; border: 1.6px solid #78deeb; }
 
 /* Here both titles take two lines. */
 @media (min-width: 1582px) and (max-width: 2117px) {
