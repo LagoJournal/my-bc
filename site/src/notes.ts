@@ -29,7 +29,7 @@ export interface PublishedNote extends Note {
   /** A sentence from the note, set large where it stands, and the words in bold. */
   large?: { sentence: string; bold: string };
   /** Its other side: the page that shows how it's built, and the code. */
-  build?: { page: string; code: string };
+  build?: { name: [regular: string, bold: string]; page: string; code: string };
 }
 
 export interface NoteInProgress extends Note {
@@ -58,6 +58,7 @@ export const notes: (PublishedNote | NoteInProgress)[] = [
       bold: 'a model to explain',
     },
     build: {
+      name: ['Agent', 'allowance'],
       page: '/agent-allowance/how-its-built/',
       code: 'https://github.com/LagoJournal/my-bc/tree/main/agent-allowance',
     },

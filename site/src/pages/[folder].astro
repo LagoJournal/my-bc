@@ -1,5 +1,6 @@
 ---
 import Heading from '../components/Heading.astro';
+import Project from '../components/Project.astro';
 import Base from '../layouts/Base.astro';
 import { published, readNote, type PublishedNote } from '../notes';
 import { subjects } from '../subjects';
@@ -21,4 +22,5 @@ const { paragraphs, opening, minutes } = await readNote(note);
   <main class="wide">
     <article class="text" style={`--accent: ${note.accent}`} set:html={paragraphs.join('\n')} />
   </main>
+  {note.build && <Project build={note.build} />}
 </Base>
