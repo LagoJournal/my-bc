@@ -1,0 +1,28 @@
+---
+/**
+ * The way from a note to the project behind it. The whole strip is the link.
+ * Agustín's Mii is a black shape in front of the warehouse's round window, burnt out to light. When the reader
+ * points at the strip, the Mii swings the wrench and the window turns like a gear.
+ */
+import grain from '../assets/project/grain.png';
+import mii from '../assets/project/mii.webp';
+import round from '../assets/project/window.webp';
+import type { PublishedNote } from '../notes';
+import Arrow from './Arrow.astro';
+
+interface Props {
+  build: NonNullable<PublishedNote['build']>;
+}
+
+const { build } = Astro.props;
+---
+
+<a class="project wide" href={build.page} style={`--grain: url(${grain.src})`}>
+  <span class="project-scene" aria-hidden="true">
+    <span class="project-window"><img src={round.src} width={round.width} height={round.height} loading="lazy" alt="" /></span>
+    <span class="project-mii"><img src={mii.src} width={mii.width} height={mii.height} loading="lazy" alt="" /></span>
+  </span>
+  <span class="label">Project</span>
+  <span class="project-name">{build.name[0]} <strong>{build.name[1]}</strong></span>
+  <span class="project-go"><Arrow /></span>
+</a>
