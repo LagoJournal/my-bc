@@ -1,0 +1,28 @@
+---
+import { Dashboard } from '../../allowance/Dashboard';
+
+// Its own page, without the journal's layout: the dashboard has its own design system, Aqus.
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Allowance dashboard | Lago journal</title>
+    <meta name="description" content="Accounts payable with an AI agent that pays the invoices, inside the limits a contract holds." />
+    <link rel="icon" href="/icons/sky.ico" sizes="16x16 32x32 48x48" />
+    <link rel="icon" href="/icons/sky-192.png" type="image/png" sizes="192x192" />
+    <script is:inline>
+      const dark = matchMedia('(prefers-color-scheme: dark)');
+      // Inside the note's other side, which is dark, the dashboard is too.
+      const inside = self !== top;
+      const paint = () => (document.documentElement.dataset.theme = inside || dark.matches ? 'dark' : 'light');
+      dark.addEventListener('change', paint);
+      paint();
+    </script>
+  </head>
+  <body>
+    <Dashboard client:load />
+  </body>
+</html>

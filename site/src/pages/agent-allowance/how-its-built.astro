@@ -1,0 +1,102 @@
+---
+import { modules, rules } from '../../allowance/contract';
+import { drops, now } from '../../allowance/drops';
+import { EVENTS } from '../../allowance/sample';
+import AqusLabel from '../../components/AqusLabel.astro';
+import Heading from '../../components/Heading.astro';
+import Base from '../../layouts/Base.astro';
+import { published } from '../../notes';
+import { subjects } from '../../subjects';
+
+/** The hashes the contract recorded, for the picture of the memory. */
+const recorded = EVENTS.filter(({ name }) => name === 'DebtRegistered').map(({ invoiceHash }) => invoiceHash);
+const note = published.find(({ folder }) => folder === 'agent-allowance')!;
+---
+
+<Base
+  title="How it’s built: an allowance for an AI agent | Lago journal"
+  description="The contract that lets an AI agent pay suppliers inside its limits, rule by rule, the dashboard on top of it, and the agent, module by module."
+  tone="negative"
+  icon={subjects[note.subject]}
+>
+  <Heading note={note} />
+  <main>
+    <div class="text intro">
+      <p>The contract acts as an allowance. It lets an AI agent pay suppliers, but only the ones whitelisted and only up to a daily budget.</p>
+      <p>The money always goes to the address the owner approved, and every step leaves an event on the chain to be audited.</p>
+    </div>
+    <section class="rules wide" aria-label="The contract">
+      {
+        rules.map(({ rule, lines }) => (
+          <div class="rule">
+            <p>{rule}</p>
+            <pre tabindex="0"><code>{lines.map(({ text, key }) => [key ? <b>{text}</b> : text, '\n'])}</code></pre>
+          </div>
+        ))
+      }
+    </section>
+    <wave-field class="surround" data-drops={JSON.stringify(drops)} data-now={now}>
+      <canvas aria-hidden="true"></canvas>
+      <iframe class="dashboard" src="/agent-allowance/dashboard/" title="The dashboard, with sample data" loading="lazy"></iframe>
+      <AqusLabel />
+    </wave-field>
+    <section class="agent" aria-label="The agent">
+      <div class="text intro">
+        <p>The agent handles the accounts payable, but it never touches any money.</p>
+        <p>I didn’t want rules that can be overwritten or bypassed, so they aren’t in a prompt. They’re in a harness around the agent. The key is kept on an MCP server that only has the methods the agent is allowed to use.</p>
+        <p>The contract’s history works as the audit trail. Every invoice needs its supplier’s signature, new suppliers get flagged, and when a price goes up more than ~30% I get an alert so I can approve it myself.</p>
+        <p>This is how I would build each module.</p>
+      </div>
+      <figure class="diagram">
+        <figcaption class="wide">One way in, and three ways out.</figcaption>
+        <dot-diagram data-name="way" role="img" aria-label="The wallet server checks that the supplier signed the invoice, that they are approved and that the invoice wasn’t handled before. If not, it’s refused. Then it checks that the supplier was paid before, that the amount is within 30% of the usual, and that it’s small enough to register. The contract checks the budget and the pay limit. What fails there waits for the owner. The rest is paid."><canvas></canvas></dot-diagram>
+      </figure>
+      <div class="rules">
+        {
+          modules.map(({ name, rule, lines }) => {
+            const title = <p><strong>{name}.</strong> {rule}</p>;
+            const code = <pre tabindex="0"><code>{lines.map(({ text, key }) => [key ? <b>{text}</b> : text, '\n'])}</code></pre>;
+            if (name === 'Memory') {
+              return (
+                <div class="rule wide">
+                  <memory-banks data-recorded={JSON.stringify(recorded)} aria-hidden="true"><canvas></canvas></memory-banks>
+                  <div>{title}{code}</div>
+                </div>
+              );
+            }
+            return (
+              <>
+                <div class="rule wide">{title}{code}</div>
+                {name === 'Wallet' && (
+                  <figure class="diagram">
+                    <figcaption class="wide">Claude never holds the key. It sits in the server, and the contract still checks what the server signs.</figcaption>
+                    <dot-diagram data-name="key" role="img" aria-label="The money is inside the contract, and the wallet server is around it, with the key. Claude can ask the server for register_debt and pay_debt. It has no way to ask for withdraw, for a signature or for the key. The owner goes straight to the contract with their own wallet."><canvas></canvas></dot-diagram>
+                  </figure>
+                )}
+              </>
+            );
+          })
+        }
+      </div>
+    </section>
+  </main>
+</Base>
+
+<script>
+  import '../../scripts/diagrams';
+  import '../../scripts/memory';
+  import '../../scripts/waves';
+
+  /** The dashboard is as tall as what it shows, so only the page scrolls. */
+  document.addEventListener('astro:page-load', () => {
+    const frame = document.querySelector<HTMLIFrameElement>('.dashboard');
+    if (!frame) return;
+    const fit = () => {
+      const body = frame.contentDocument?.body;
+      if (!body) return;
+      new ResizeObserver(() => (frame.style.height = `${body.scrollHeight}px`)).observe(body);
+    };
+    frame.addEventListener('load', fit);
+    if (frame.contentDocument?.readyState === 'complete') fit();
+  });
+</script>

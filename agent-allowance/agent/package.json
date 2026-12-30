@@ -1,0 +1,15 @@
+{
+  "name": "allowance-agent",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node reader.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "nodemailer": "^11.4.1",
+    "viem": "^2.58.16",
+    "zod": "^4.6.7"
+  }
+}

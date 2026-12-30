@@ -9,8 +9,8 @@ import '../styles.css';
 interface Props {
   title: string;
   description: string;
-  /** Page colour: night for the home, paper for a note. */
-  tone: 'night' | 'paper';
+  /** Page colour: night for the home, paper for a note, negative for a note's other side. */
+  tone: 'night' | 'paper' | 'negative';
   /** The Mii in the browser tab. */
   icon: Icon;
 }
@@ -28,7 +28,7 @@ const home = tone === 'night';
     <meta name="description" content={description} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <meta name="theme-color" content={home ? '#17282e' : '#1b2429'} />
+    <meta name="theme-color" content={{ night: '#17282e', paper: '#1b2429', negative: '#0f2b33' }[tone]} />
     <link rel="icon" href={`/icons/${icon}.ico`} sizes="16x16 32x32 48x48" />
     <link rel="icon" href={`/icons/${icon}-192.png`} type="image/png" sizes="192x192" />
     <link rel="apple-touch-icon" href={`/icons/${icon}-180.png`} />

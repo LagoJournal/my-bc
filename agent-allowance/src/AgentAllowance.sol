@@ -20,9 +20,20 @@ uint256 public spent;
 uint256 public ts_lastTx;
 uint256 public thrl_pay;
 uint256 public thrl_register;
+uint256 public maxIncrease; // in percent, over what a supplier is usually paid
 
 event DebtRegistered(address indexed supplier, uint256 amount, bytes32 invoiceHash, address by);
-event DebtPaid(address indexed supplier, uint256 amount);
+event DebtPaid(address indexed supplier, uint256 amount, bytes32 invoiceHash, address by);
+event PaymentRefused(address indexed supplier, uint256 amount, bytes32 invoiceHash, string reason);
+event InvoiceHeld(address indexed supplier, uint256 amount, bytes32 invoiceHash, string reason);
+
+event AgentSet(address agent);
+event SupplierSet(address indexed supplier, bool isApproved);
+event PayThresholdSet(uint256 amount);
+event RegThresholdSet(uint256 amount);
+event BudgetSet(uint256 amount);
+event MaxIncreaseSet(uint256 percent);
+event Withdrawn(uint256 amount);
 
 modifier onlyOwner{
   require(msg.sender == owner,"auth failed");
@@ -41,31 +52,43 @@ constructor(address usdcAddress) {
 
 function setAgent(address newAgent) external onlyOwner {
   agent = newAgent;
+  emit AgentSet(newAgent);
 }
 
 function setSupplier(address supplier, bool isApproved) external onlyOwner {
  whitelist[supplier] = isApproved;
+ emit SupplierSet(supplier, isApproved);
 }
 
 function setPayThreshold(uint256 amount) external onlyOwner {
  thrl_pay = amount;
+ emit PayThresholdSet(amount);
 }
 
 function setRegThreshold(uint256 amount) external onlyOwner {
  thrl_register = amount;
+ emit RegThresholdSet(amount);
 }
 
 function setBudget(uint256 amount) external onlyOwner {
  budget = amount;
+ emit BudgetSet(amount);
+}
+
+function setMaxIncrease(uint256 percent) external onlyOwner {
+ maxIncrease = percent;
+ emit MaxIncreaseSet(percent);
 }
 
 function withdraw(uint256 amount) external onlyOwner {
  require (usdc.balanceOf(address(this)) >= amount, "not enough USDC funds");
  bool ok = usdc.transfer(owner, amount);
  require(ok,"transfer failed");
+ emit Withdrawn(amount);
 }
 
-function _spend(address to, uint256 amount) internal {
+// A refused payment returns false instead of reverting, because a revert would erase the event.
+function _spend(address to, uint256 amount, bytes32 invoiceHash) internal returns (bool) {
   require(whitelist[to],"not on the whitelist");
   require(usdc.balanceOf(address(this)) >= amount,"not enough USDC funds");
   if(msg.sender == agent){
@@ -75,11 +98,19 @@ function _spend(address to, uint256 amount) internal {
     }
     ts_lastTx = ts_today;
     
-    require((amount + spent) <= budget,"over budget");
-    require(amount < thrl_pay, "over threshold");
+    if(amount + spent > budget){
+      emit PaymentRefused(to, amount, invoiceHash, "over budget");
+      return false;
+    }
+
+    if(amount >= thrl_pay){
+      emit PaymentRefused(to, amount, invoiceHash, "over threshold");
+      return false;
+    }
 
     spent += amount;
   }
+  return true;
 }
 
 function registerDebt(address supplier, uint256 amount, bytes32 invoiceHash) external onlyAuth{
@@ -93,14 +124,19 @@ function registerDebt(address supplier, uint256 amount, bytes32 invoiceHash) ext
   emit DebtRegistered(supplier, amount, invoiceHash, msg.sender);
 }
 
-function payDebt(address supplier, uint256 amount) external onlyAuth{
-  _spend(supplier, amount);
+// The agent leaves an invoice for the owner, who can still register it.
+function holdInvoice(address supplier, uint256 amount, bytes32 invoiceHash, string calldata reason) external onlyAuth{
+  emit InvoiceHeld(supplier, amount, invoiceHash, reason);
+}
+
+function payDebt(address supplier, uint256 amount, bytes32 invoiceHash) external onlyAuth{
+  if(!_spend(supplier, amount, invoiceHash)) return;
+
   apLedger[supplier] -= amount;
 
   bool ok = usdc.transfer(supplier, amount);
   require (ok, "transfer failed");
 
-  emit DebtPaid(supplier, amount);
-
+  emit DebtPaid(supplier, amount, invoiceHash, msg.sender);
 }
 }

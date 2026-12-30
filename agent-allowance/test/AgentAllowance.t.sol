@@ -53,7 +53,20 @@ contract AgentAllowanceTest is Test {
 
     function pay(address who, uint256 amount) internal {
         vm.prank(who);
-        allowance.payDebt(supplier, amount);
+        allowance.payDebt(supplier, amount, INVOICE);
+    }
+
+    /// The agent tries to pay: the contract says why not, and nothing moves.
+    function refused(uint256 amount, string memory reason) internal {
+        uint256 paid = usdc.balanceOf(supplier);
+        uint256 owed = allowance.apLedger(supplier);
+        uint256 spent = allowance.spent();
+        vm.expectEmit(address(allowance));
+        emit AgentAllowance.PaymentRefused(supplier, amount, INVOICE, reason);
+        pay(agent, amount);
+        assertEq(usdc.balanceOf(supplier), paid);
+        assertEq(allowance.apLedger(supplier), owed);
+        assertEq(allowance.spent(), spent);
     }
 
     // Attacks
@@ -61,8 +74,7 @@ contract AgentAllowanceTest is Test {
     function test_HackedSupplierGetsAtMostOneDayOfBudget() public {
         for (uint256 i; i < 10; i++) {
             register(agent, 100 * USDC);
-            vm.prank(agent);
-            try allowance.payDebt(supplier, 100 * USDC) {} catch {}
+            pay(agent, 100 * USDC);
         }
         assertEq(usdc.balanceOf(supplier), 200 * USDC);
     }
@@ -142,7 +154,7 @@ contract AgentAllowanceTest is Test {
     function test_PayingMovesTheMoneyAndLowersTheDebt() public {
         register(agent, 100 * USDC);
         vm.expectEmit(address(allowance));
-        emit AgentAllowance.DebtPaid(supplier, 60 * USDC);
+        emit AgentAllowance.DebtPaid(supplier, 60 * USDC, INVOICE, agent);
         pay(agent, 60 * USDC);
         assertEq(usdc.balanceOf(supplier), 60 * USDC);
         assertEq(allowance.apLedger(supplier), 40 * USDC);
@@ -156,16 +168,14 @@ contract AgentAllowanceTest is Test {
 
     function test_AgentCannotPayTooMuchAtOnce() public {
         register(owner, 150 * USDC);
-        vm.expectRevert("over threshold");
-        pay(agent, 101 * USDC);
+        refused(101 * USDC, "over threshold");
     }
 
     function test_BudgetComesBackTheNextDay() public {
         register(owner, 400 * USDC);
         pay(agent, 100 * USDC);
         pay(agent, 100 * USDC);
-        vm.expectRevert("over budget");
-        pay(agent, 1);
+        refused(1, "over budget");
         vm.warp(20_817 days);
         pay(agent, 100 * USDC);
         assertEq(allowance.spent(), 100 * USDC);
@@ -173,6 +183,8 @@ contract AgentAllowanceTest is Test {
 
     function test_OwnerPaysTheLaptopsWithoutUsingTheBudget() public {
         register(owner, 500 * USDC);
+        vm.expectEmit(address(allowance));
+        emit AgentAllowance.DebtPaid(supplier, 500 * USDC, INVOICE, owner);
         pay(owner, 500 * USDC);
         assertEq(usdc.balanceOf(supplier), 500 * USDC);
         assertEq(allowance.spent(), 0);
@@ -185,6 +197,56 @@ contract AgentAllowanceTest is Test {
     }
 
     // Owner
+
+    function test_EveryChangeOfTheRulesLeavesAnEvent() public {
+        vm.startPrank(owner);
+        vm.expectEmit(address(allowance));
+        emit AgentAllowance.AgentSet(stranger);
+        allowance.setAgent(stranger);
+        vm.expectEmit(address(allowance));
+        emit AgentAllowance.SupplierSet(supplier, false);
+        allowance.setSupplier(supplier, false);
+        vm.expectEmit(address(allowance));
+        emit AgentAllowance.PayThresholdSet(1);
+        allowance.setPayThreshold(1);
+        vm.expectEmit(address(allowance));
+        emit AgentAllowance.RegThresholdSet(2);
+        allowance.setRegThreshold(2);
+        vm.expectEmit(address(allowance));
+        emit AgentAllowance.BudgetSet(3);
+        allowance.setBudget(3);
+        vm.expectEmit(address(allowance));
+        emit AgentAllowance.Withdrawn(4);
+        allowance.withdraw(4);
+        vm.stopPrank();
+    }
+
+    function test_HeldInvoiceWaitsForTheOwner() public {
+        vm.expectEmit(address(allowance));
+        emit AgentAllowance.InvoiceHeld(supplier, 120 * USDC, INVOICE, "too high");
+        vm.prank(agent);
+        allowance.holdInvoice(supplier, 120 * USDC, INVOICE, "too high");
+        assertEq(allowance.apLedger(supplier), 0);
+
+        register(owner, 120 * USDC);
+        assertEq(allowance.apLedger(supplier), 120 * USDC);
+
+        vm.prank(stranger);
+        vm.expectRevert("auth failed");
+        allowance.holdInvoice(supplier, 1, INVOICE, "");
+    }
+
+    function test_OnlyTheOwnerChangesTheMaxIncrease() public {
+        vm.prank(agent);
+        vm.expectRevert("auth failed");
+        allowance.setMaxIncrease(500);
+
+        vm.expectEmit(address(allowance));
+        emit AgentAllowance.MaxIncreaseSet(30);
+        vm.prank(owner);
+        allowance.setMaxIncrease(30);
+        assertEq(allowance.maxIncrease(), 30);
+    }
 
     function test_OwnerWithdrawsAnyAmount() public {
         vm.prank(owner);

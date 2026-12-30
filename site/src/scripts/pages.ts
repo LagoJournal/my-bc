@@ -8,6 +8,9 @@ const STAYS = '.player, .jar, .scroll-bar';
 
 document.addEventListener('astro:before-swap', (event) => {
   const next = event.newDocument;
+  // Between the two sides of a note, the colours turn instead of the page coming into focus.
+  const [from, to] = [event.from, event.to].map(({ pathname }) => pathname.split('/').filter(Boolean));
+  if (from[0] === to[0] && from.length + to.length === 3) next.documentElement.dataset.flip = '';
   event.swap = () => {
     swapFunctions.deselectScripts(next);
     swapFunctions.swapRootAttributes(next);

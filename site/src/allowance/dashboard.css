@@ -1,0 +1,343 @@
+/* No boxes: things belong together because they share the same columns and the same lines. */
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: var(--weight-regular) var(--text-body-sm) / var(--leading-normal) var(--font-ui);
+  font-variant-numeric: tabular-nums;
+}
+main {
+  --name: 420px;
+  --status: 170px;
+  --chart: 130px;
+  padding: 0 var(--space-5) var(--space-5);
+}
+h2,
+p,
+ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+b {
+  font-weight: var(--weight-bold);
+}
+.unseen {
+  position: absolute;
+  clip-path: inset(50%);
+}
+header p,
+.budget p span,
+.number,
+.due,
+.status,
+.head,
+.facts h2 {
+  color: var(--text-muted);
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-5);
+  padding-block: var(--space-3);
+}
+header [role='tablist'] {
+  height: 44px;
+  margin-left: auto;
+}
+
+/* The budget, the invoices and the hours use the same three columns. */
+.columns {
+  display: grid;
+  grid-template-columns: var(--name) minmax(0, 1fr) var(--status);
+  column-gap: var(--space-6);
+}
+.axis,
+.track {
+  position: relative;
+  grid-column: 2;
+}
+.who {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) 64px 90px;
+}
+.amount {
+  text-align: right;
+}
+.day {
+  position: relative;
+}
+
+.grid {
+  position: absolute;
+  inset: 0;
+}
+.grid span {
+  position: absolute;
+  inset-block: 0;
+  border-left: var(--border-hairline) solid var(--border);
+}
+.grid .now {
+  border-color: var(--text-muted);
+}
+
+.budget {
+  position: relative;
+  padding-block: var(--space-4) var(--space-2);
+}
+.budget p > * {
+  display: block;
+}
+.chart {
+  height: var(--chart);
+}
+.chart svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.area {
+  fill: var(--accent-glass);
+}
+.spent {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  vector-effect: non-scaling-stroke;
+}
+.limit {
+  position: absolute;
+  inset-inline: 0;
+  border-top: var(--border-hairline) solid var(--text);
+}
+.limit-label,
+.spent-label {
+  position: relative;
+}
+.limit-label {
+  top: calc(var(--chart) * 0.3 / 1.3 - 0.75em);
+  text-align: right;
+}
+.spent-label {
+  top: calc(var(--y) - 0.75em);
+  height: var(--chart);
+}
+.shoot {
+  position: absolute;
+  top: 0;
+  border-left: var(--border-focus) dotted var(--danger);
+  translate: -50%;
+}
+.mark {
+  position: absolute;
+  top: 50%;
+  display: grid;
+  translate: -50% -50%;
+}
+.mark.top {
+  top: 0;
+}
+.ph-x {
+  color: var(--danger);
+  font-size: 16px;
+}
+.attempt {
+  position: absolute;
+  top: -0.75em;
+  margin-left: var(--space-3);
+}
+
+.head {
+  position: relative;
+  padding-block: var(--space-2);
+  border-bottom: var(--border-hairline) solid var(--text);
+  font-size: var(--text-label);
+}
+.hours span {
+  position: absolute;
+  padding-inline: var(--space-1);
+  background: var(--bg);
+  translate: -50%;
+}
+.row {
+  position: relative;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.row:hover {
+  background: var(--accent-glass);
+}
+.row:focus-visible {
+  z-index: 3;
+}
+.track {
+  height: 24px;
+}
+.status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.status i {
+  transition: rotate var(--dur-ui) var(--ease-out);
+}
+.needs {
+  color: var(--text);
+  font-weight: var(--weight-bold);
+}
+[aria-expanded='true'] .status i {
+  rotate: 180deg;
+}
+.life {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+  border-top: 3px solid var(--accent);
+}
+.life.waiting {
+  border-top: var(--border-focus) dotted var(--text-muted);
+}
+.hollow {
+  background: var(--bg) !important;
+}
+
+.details {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition:
+    grid-template-rows var(--dur-ui) var(--ease-out),
+    visibility var(--dur-ui);
+}
+[aria-expanded='true'] + .details {
+  visibility: visible;
+  grid-template-rows: 1fr;
+}
+.details > div {
+  position: relative;
+  z-index: 2;
+  overflow: hidden;
+  background: var(--bg); /* the hours pass behind the text */
+}
+.facts {
+  display: grid;
+  grid-template-columns: repeat(3, auto) minmax(max-content, 1fr);
+  gap: var(--space-4) clamp(var(--space-5), 4vw, var(--space-7));
+  padding: var(--space-3) var(--space-1) var(--space-5) 64px;
+}
+.facts h2 {
+  font: inherit;
+  font-size: var(--text-label);
+}
+.facts code {
+  font-family: var(--font-mono);
+}
+.facts button {
+  min-height: 44px;
+  align-self: center;
+  justify-self: end;
+}
+.event {
+  display: grid;
+  grid-template-columns: 5ch 16px 1fr;
+  align-items: center;
+  justify-items: start;
+  gap: var(--space-2);
+}
+
+.none {
+  position: relative;
+  padding-block: var(--space-6);
+  background: var(--bg);
+}
+.foot {
+  padding-top: var(--space-3);
+  border-top: var(--border-hairline) solid var(--text);
+}
+.foot b:first-child {
+  grid-column: 1 / 4;
+}
+
+@media (max-width: 1100px) {
+  main {
+    --name: 290px;
+    --status: 150px;
+  }
+  .who {
+    grid-template-columns: 48px minmax(0, 1fr) 80px;
+  }
+  .due {
+    display: none;
+  }
+  .foot b:first-child {
+    grid-column: 1 / 3;
+  }
+  .facts {
+    padding-left: 48px;
+  }
+}
+
+@media (max-width: 800px) {
+  main {
+    padding-top: var(--space-3);
+  }
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .axis,
+  .track {
+    grid-column: 1;
+  }
+  header [role='tablist'] {
+    width: 100%;
+  }
+  .limit-label,
+  .spent-label {
+    top: 0;
+    height: auto;
+    text-align: left;
+  }
+  .limit-label {
+    padding-bottom: var(--space-4);
+  }
+  /* Lines would cross the text here, so the hours stay as labels only. */
+  .grid,
+  .head > :not(.hours),
+  .hours span:not(:nth-child(3n + 1)) {
+    display: none;
+  }
+  .hours {
+    height: 1.5em;
+  }
+  .hours span:first-child {
+    padding: 0;
+    translate: 0;
+  }
+  .row {
+    padding-block: var(--space-3);
+    row-gap: var(--space-1);
+  }
+  .status {
+    grid-row: 2;
+    padding-left: 48px;
+  }
+  .facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .facts button {
+    justify-self: start;
+  }
+}
