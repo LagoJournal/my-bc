@@ -1,0 +1,66 @@
+---
+/**
+ * "Designed with Aqus", made with Aqus. Its dark theme's values are written here, so that the rest of the page
+ * keeps its own colours and doesn't load the whole design system.
+ */
+import { GlassPanel, Wordmark } from '@agustin/aqus';
+---
+
+<a class="aqus" href="https://aqus.agustinlago.xyz/" target="_blank" rel="noopener">
+  <GlassPanel radius="pill" style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+    <span>Designed with</span>
+    <Wordmark size={19} />
+  </GlassPanel>
+</a>
+
+<style is:global>
+  @font-face {
+    font-family: 'Plus Jakarta Sans';
+    src: url('../../node_modules/@agustin/aqus/assets/fonts/PlusJakartaSans-VariableFont_wght.ttf') format('truetype');
+    font-weight: 200 800;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: 'Nunito';
+    src: url('../../node_modules/@agustin/aqus/assets/fonts/Nunito-VariableFont_wght.ttf') format('truetype');
+    font-weight: 200 1000;
+    font-display: swap;
+  }
+  @keyframes agus-liquid {
+    0%, 100% { border-radius: 42% 58% 63% 37% / 41% 44% 56% 59%; }
+    33% { border-radius: 60% 40% 38% 62% / 55% 62% 38% 45%; }
+    66% { border-radius: 38% 62% 56% 44% / 62% 38% 62% 38%; }
+  }
+  .aqus {
+    --accent: oklch(72% .19 256);
+    --accent-mid: oklch(42% .1 256);
+    --accent-hover: oklch(78% .17 256);
+    --on-accent: oklch(15% .02 256);
+    --accent-glass: oklch(72% .19 256 / .12);
+    --text: oklch(94% .008 90);
+    --glass-surface: oklch(21.5% .024 256 / .88);
+    --glass-blur: 18px;
+    --glass-border-light: #ffffff1f;
+    --glass-border-dark: #0000003d;
+    --glass-inner-gloss: #ffffff14;
+    --shadow-glass: 0 6px 22px #00000047, inset 0 1px 0 #ffffff12;
+    --border-hairline: 1px;
+    --radius-pill: 9999px;
+    --font-display: 'Nunito', 'Segoe UI', system-ui, sans-serif;
+    --dur-liquid: 10s;
+    --ease-inout: cubic-bezier(.45, 0, .55, 1);
+    --space-2: 8px;
+    color: var(--text);
+    font: 600 14px/1 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
+    letter-spacing: normal;
+    text-decoration: none;
+    white-space: nowrap;
+    border-radius: var(--radius-pill);
+  }
+  .aqus > div { padding: 12px 18px; }
+  .aqus:hover { --glass-surface: oklch(27% .04 256 / .94); }
+  .aqus:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  @media (prefers-reduced-motion: reduce) {
+    .aqus * { animation: none !important; }
+  }
+</style>

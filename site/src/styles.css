@@ -128,16 +128,24 @@ punched-houses canvas { display: block; width: 100%; height: 100%; }
 .cells > a:hover { background: var(--lamp); color: #000; }
 .cells > a:hover .label { color: #000; }
 .heading .cells > :last-child { border-radius: 0 12px 12px 0; }
-.rules { padding-top: clamp(40px, 6vw, 92px); padding-bottom: clamp(56px, 7vw, 104px); display: grid; gap: clamp(56px, 6.4vw, 100px); }
+.text.intro { padding: clamp(56px, 7vw, 104px) var(--edge); max-width: calc(720px + 2 * var(--edge)); }
+.rules { padding-top: 0; padding-bottom: clamp(56px, 7vw, 104px); display: grid; gap: clamp(56px, 6.4vw, 100px); }
 .rule { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 24px clamp(32px, 5vw, 80px); }
-.rule p { font-size: clamp(25px, 2.4vw, 36px); line-height: 1.2; letter-spacing: -.03em; text-wrap: pretty; }
-.rule pre { margin: 0; overflow-x: auto; font: 14px/1.7 ui-monospace, 'Cascadia Code', Menlo, Consolas, monospace; color: #7fa3a8; }
-.rule code { font: inherit; }
-.rule b { font-weight: 400; color: #9be9f2; }
+.rule p, .module p { font-size: clamp(25px, 2.4vw, 36px); line-height: 1.2; letter-spacing: -.03em; text-wrap: pretty; }
+.rule pre, .module pre { margin: 0; overflow-x: auto; font: 14px/1.7 ui-monospace, 'Cascadia Code', Menlo, Consolas, monospace; color: #7fa3a8; }
+.rule code, .module code { font: inherit; }
+.rule b, .module b { font-weight: 400; color: #9be9f2; }
 .dashboard { position: relative; display: block; width: 100%; height: 860px; border: 0; }
 wave-field { display: block; position: relative; }
 wave-field > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.surround { padding: clamp(56px, 9vw, 150px) clamp(14px, 9vw, 150px); }
+.surround { padding: clamp(72px, 9vw, 150px) clamp(14px, 9vw, 150px); }
+.surround .aqus { position: absolute; left: 50%; bottom: calc(clamp(72px, 9vw, 150px) / 2); transform: translate(-50%, 50%); }
+/* Each module of the agent has its own pattern beside it, from the edge of the page. */
+.module { display: grid; grid-template-columns: 36% minmax(0, 1fr); }
+.module > div { padding: 64px clamp(22px, 5vw, 96px) 72px; }
+.module pre { margin-top: 26px; }
+module-pattern { display: block; position: relative; overflow: hidden; }
+module-pattern canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 
 /* Here both titles take two lines. */
 @media (min-width: 1582px) and (max-width: 2117px) {
@@ -150,7 +158,9 @@ wave-field > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 }
 @media (max-width: 760px) {
   .heading > div { margin-left: 0; }
-  .rule { grid-template-columns: minmax(0, 1fr); }
+  .rule, .module { grid-template-columns: minmax(0, 1fr); }
+  .module > div { padding: 30px var(--edge) 64px; }
+  module-pattern { height: 92vw; }
   .note { grid-template-columns: 1fr; }
   .note:has(punched-houses) { --line: 0px; --gap: 34px; }
   .facts { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 14px; }
