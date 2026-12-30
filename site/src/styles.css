@@ -10,6 +10,9 @@
   --edge: clamp(20px, 4.4vw, 64px);
   --line: rgba(255, 255, 255, .34);
 }
+/* The page's colour, behind the scroll bar that cursors/bar.ts draws. */
+:root { --page: var(--paper); }
+:root:has(> body.night) { --page: var(--night); }
 
 * { box-sizing: border-box; }
 p, h1, h2 { margin: 0; }
