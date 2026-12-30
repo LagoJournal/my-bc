@@ -7,6 +7,7 @@ import Logo from '../components/Logo.astro';
 import Mii from '../components/Mii.astro';
 import Nav from '../components/Nav.astro';
 import Panes from '../components/Panes.astro';
+import Project from '../components/Project.astro';
 import Sleeve from '../components/Sleeve.astro';
 import Base from '../layouts/Base.astro';
 import { notes, published, readNote } from '../notes';
@@ -106,6 +107,7 @@ const openings = new Map(
             <>
               {index === 1 && <Sleeve scene="tunnel" />}
               {band}
+              {note.status === 'published' && note.build && <Project build={note.build} />}
             </>
           );
         })
