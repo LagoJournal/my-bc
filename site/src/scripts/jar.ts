@@ -56,14 +56,14 @@ export function mount(jar: HTMLElement) {
     greeted = true;
     if (resting === 'hold') mii?.do('hello');
   };
-  const close = () => {
+  const close = (refocus = true) => {
     if (!isOpen()) return;
     jar.classList.remove('open');
     hit.setAttribute('aria-expanded', 'false');
     clearInterval(timer);
     hush();
     be('gone');
-    hit.focus({ preventScroll: true });
+    if (refocus) hit.focus({ preventScroll: true });
   };
 
   hit.addEventListener('click', open);
@@ -72,8 +72,10 @@ export function mount(jar: HTMLElement) {
     if (pointerType === 'mouse' && !isOpen()) be('peeking');
   });
   hit.addEventListener('pointerleave', () => isOpen() || be('gone'));
-  find('.close').addEventListener('click', close);
+  find('.close').addEventListener('click', () => close());
   addEventListener('keydown', ({ key }) => key === 'Escape' && close());
+  // A new page starts with the jar closed, unless a payment is on its way.
+  document.addEventListener('astro:after-swap', () => resting === 'wait' || close(false));
   addEventListener(
     'pointermove',
     ({ clientX, clientY }) => {
