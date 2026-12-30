@@ -1,5 +1,5 @@
 /* The player. Folded it is a strip, then a record sleeve, then the whole screen. */
-.player { position: fixed; z-index: 21; right: 24px; bottom: 24px; color: #fff; font-size: 16px; line-height: 1.2; letter-spacing: -.02em; transition: transform .5s cubic-bezier(.3, 1.2, .5, 1), visibility .5s; }
+.player { position: fixed; z-index: 21; right: calc(24px + var(--bar, 0px)); bottom: 24px; color: #fff; font-size: 16px; line-height: 1.2; letter-spacing: -.02em; transition: transform .5s cubic-bezier(.3, 1.2, .5, 1), visibility .5s; }
 .player.away { visibility: hidden; transform: translateY(130px); }
 .player button { border: 0; padding: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; cursor: var(--cursor-pointer, pointer); }
 .player :focus-visible { outline: 2px solid #fff; outline-offset: -3px; }
@@ -66,7 +66,7 @@
 .player-is-full { overflow: hidden; }
 
 @media (max-width: 760px) {
-  .player { right: 12px; bottom: 12px; }
+  .player { right: calc(12px + var(--bar, 0px)); bottom: 12px; }
   .player:not(.folded, .full) { left: 12px; }
   .player:not(.full) .sheet { width: 100%; max-width: 366px; margin-left: auto; }
   .strip { height: 60px; }

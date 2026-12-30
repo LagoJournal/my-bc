@@ -1,10 +1,10 @@
 /**
- * Moves between pages without stopping the music. Only the page is replaced: the player and the jar are never
- * touched, because SoundCloud's frame would load again if it moved.
+ * Moves between pages without stopping the music. Only the page is replaced: the player, the jar and the scroll bar
+ * are never touched, because SoundCloud's frame would load again if it moved.
  */
 import { swapFunctions } from 'astro:transitions/client';
 
-const STAYS = '.player, .jar';
+const STAYS = '.player, .jar, .scroll-bar';
 
 document.addEventListener('astro:before-swap', (event) => {
   const next = event.newDocument;

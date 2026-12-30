@@ -10,9 +10,6 @@
   --edge: clamp(20px, 4.4vw, 64px);
   --line: rgba(255, 255, 255, .34);
 }
-/* The page's colour, behind the scroll bar that cursors/bar.ts draws. */
-:root { --page: var(--paper); }
-:root:has(> body.night) { --page: var(--night); }
 
 * { box-sizing: border-box; }
 p, h1, h2 { margin: 0; }
@@ -35,6 +32,27 @@ a[href^="http"], .player a { cursor: var(--cursor-outside, pointer); }
 /* The finger goes down on anything that uses the pointer. */
 :active { --cursor-pointer: var(--cursor-press); }
 .text p, p.intro, .heading h1, p.summary, input { cursor: var(--cursor-text, text); }
+
+/* Scroll bar. It lies over the page. Its colours and drawings come from cursors/bar.ts. */
+.scroll-bar { display: none; }
+@media (scripting: enabled) and (hover: hover) and (pointer: fine) {
+  :root { --bar: 26px; scrollbar-width: none; }
+  :root::-webkit-scrollbar { display: none; }
+  .scroll-bar { position: fixed; z-index: 22; right: 0; top: 0; bottom: 0; width: var(--bar); display: flex; flex-direction: column; filter: drop-shadow(0 1px 1.5px rgba(12, 26, 32, .38)); touch-action: none; user-select: none; }
+  .scroll-bar[hidden], :is(.room-is-open, .player-is-full) .scroll-bar { display: none; }
+  .scroll-bar > i { flex: none; height: var(--bar); background: center no-repeat; cursor: var(--cursor-pointer, pointer); }
+  .scroll-bar .up { background-image: var(--bar-up); }
+  .scroll-bar .down { background-image: var(--bar-down); }
+  .scroll-bar .up:hover { background-image: var(--bar-up-deep); }
+  .scroll-bar .down:hover { background-image: var(--bar-down-deep); }
+  .scroll-bar .up:active { background-image: var(--bar-up-held); }
+  .scroll-bar .down:active { background-image: var(--bar-down-held); }
+  .scroll-bar .track { flex: 1; min-height: 0; }
+  .scroll-bar .thumb { --edge-line: var(--bar-line); position: relative; display: block; margin: 0 2px; border: 2.5px solid var(--edge-line); border-radius: 6px; background: var(--bar-bath) padding-box, #fff; cursor: var(--cursor-grab, grab); }
+  .scroll-bar .thumb::before { content: ""; position: absolute; left: 3.5px; top: 5.5px; width: 8px; height: 2.4px; border-radius: 2px; background: var(--edge-line); }
+  .scroll-bar .thumb:is(:hover, :active) { --edge-line: var(--bar-deep); }
+  .scroll-bar .thumb:active { background: var(--bar-bath-held) padding-box, #fff; cursor: var(--cursor-grabbing, grabbing); }
+}
 
 /* Navigation and footer */
 .nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0 clamp(18px, 2.4vw, 36px); padding-top: clamp(10px, 1.6vw, 24px); }
