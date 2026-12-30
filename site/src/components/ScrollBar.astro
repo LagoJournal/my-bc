@@ -1,0 +1,20 @@
+---
+/**
+ * The page's scroll bar. A browser keeps a solid column for its own, so this one lies over the page with nothing
+ * behind it. Touch screens, and pages without scripts, keep the browser's. It is hidden from screen readers because
+ * the page itself still scrolls in every usual way.
+ */
+---
+
+<div class="scroll-bar" aria-hidden="true" hidden>
+  <i class="up"></i>
+  <div class="track"><i class="thumb"></i></div>
+  <i class="down"></i>
+</div>
+
+<script>
+  import { mount } from '../scripts/scroll-bar';
+
+  const bar = document.querySelector<HTMLElement>('.scroll-bar');
+  if (bar) mount(bar);
+</script>
