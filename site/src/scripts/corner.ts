@@ -18,6 +18,7 @@ export function watchCorner(tell: (away: boolean) => void) {
     );
     pictures.forEach((picture) => corner!.observe(picture));
   };
-  // Runs on the first page too, once it has loaded.
-  document.addEventListener('astro:page-load', settle);
+  // Right away, not once every picture has loaded: a slow one would keep the corners empty.
+  settle();
+  document.addEventListener('astro:after-swap', settle);
 }
