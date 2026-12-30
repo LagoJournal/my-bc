@@ -161,7 +161,10 @@ export function mount(jar: HTMLElement) {
       if (!known.size) count.textContent = 'No stickers yet';
     } catch (error) {
       console.warn("Couldn't read the jar:", error);
-      if (first) count.textContent = "Can't read the jar right now";
+      if (!first) return;
+      count.textContent = "Can't read the jar right now";
+      // Closed, nothing else asks again. Open, the timer does.
+      setTimeout(() => first && !isOpen() && refresh(), CHECK_EVERY);
     } finally {
       reading = false;
     }
@@ -279,6 +282,8 @@ export function mount(jar: HTMLElement) {
     started = true;
     findWallets();
     void refresh();
-    setTimeout(load, 1500);
+    const soon = () => setTimeout(load, 1500);
+    if (document.readyState === 'complete') soon();
+    else addEventListener('load', soon, { once: true });
   });
 }

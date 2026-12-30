@@ -60,6 +60,10 @@
   .panel { left: 0; right: 0; width: auto; }
   .open .panel { position: relative; margin-top: 12px; }
 }
+@media (max-width: 760px) {
+  /* Here the open player reaches the jar's corner. */
+  body:has(.player:not(.folded)) .jar:not(.open) { visibility: hidden; transform: translateY(120px); }
+}
 @media (prefers-reduced-motion: reduce) {
   .panel .send:disabled { animation: none; }
   .jar, .jar * { animation-duration: .01s !important; transition-duration: .01s !important; }
