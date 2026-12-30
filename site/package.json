@@ -5,17 +5,27 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro check && astro build",
-    "preview": "astro preview"
+    "preview": "astro preview",
+    "test": "node --test src/allowance/*.test.ts"
   },
   "dependencies": {
+    "@agustin/aqus": "github:LagoJournal/Aqus",
     "@astrojs/check": "^0.9.12",
     "@astrojs/markdown-satteri": "^0.5.1",
+    "@astrojs/react": "^7.1.11",
+    "@phosphor-icons/web": "^2.1.2",
     "astro": "^7.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "sharp": "^0.35.6",
     "three": "^0.188.0",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "viem": "^2.58.16"
   },
   "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "@types/three": "^0.188.0"
   }
 }

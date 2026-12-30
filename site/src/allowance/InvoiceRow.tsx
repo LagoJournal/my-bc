@@ -2,14 +2,14 @@ import { Button } from '@agustin/aqus';
 import { showTime, showUsdc, type Row, type Status } from './day.ts';
 import type { ContractEvent } from './events.ts';
 import { LIMITS } from './sample.ts';
-import { Track } from './Track.tsx';
+import { Mark, Track } from './Track.tsx';
 
 const STATUS: Record<Status, string> = {
   'paid by agent': 'Paid',
   'paid by owner': 'Paid by you',
   'needs owner': 'Needs you',
   next: 'Agent pays next',
-  waiting: 'Waiting',
+  waiting: 'Over today’s budget',
 };
 
 function say(event: ContractEvent) {
@@ -33,10 +33,11 @@ export function InvoiceRow({ row: { invoice, events, sameFile, status }, open, o
   const hash = events[0]?.invoiceHash;
   return (
     <li>
-      <button type="button" className="row agus-focusable" aria-expanded={open} aria-controls={details} onClick={onToggle}>
+      <button type="button" className="columns row agus-focusable" aria-expanded={open} aria-controls={details} onClick={onToggle}>
         <span className="who">
           <span className="number">{invoice.number}</span>
           <b>{invoice.supplier}</b>
+          <span className="due">{invoice.due}</span>
           <span className="amount">{showUsdc(invoice.amount)}</span>
         </span>
         <Track events={events} />
@@ -49,7 +50,7 @@ export function InvoiceRow({ row: { invoice, events, sameFile, status }, open, o
         <div>
           <div className="facts">
             <div>
-              <h2>Invoice {invoice.number}</h2>
+              <h2>Document</h2>
               <p>{invoice.lines}</p>
               <p>Due {invoice.due}</p>
             </div>
@@ -62,7 +63,8 @@ export function InvoiceRow({ row: { invoice, events, sameFile, status }, open, o
               <h2>On the chain</h2>
               {events.map((event) => (
                 <p className="event" key={event.name + event.at}>
-                  <span className="time">{showTime(event.at)}</span>
+                  <span className="number">{showTime(event.at)}</span>
+                  <Mark name={event.name} />
                   <span>{say(event)}</span>
                 </p>
               ))}

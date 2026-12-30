@@ -7,6 +7,7 @@ export const hashOf = (invoice: Invoice) =>
   keccak256(stringToHex([invoice.number, invoice.supplier, invoice.amount, invoice.lines, invoice.due].join('\n')));
 
 export type Status = 'paid by agent' | 'paid by owner' | 'needs owner' | 'next' | 'waiting';
+export const isPaid = (status: Status) => status === 'paid by agent' || status === 'paid by owner';
 export interface Row {
   invoice: Invoice;
   events: ContractEvent[];
@@ -50,5 +51,7 @@ export function readDay(invoices: Invoice[], events: ContractEvent[], limits: Li
 /** What the agent had spent by then. */
 export const spentAt = (steps: Step[], at: number) => steps.findLast((step) => step.at <= at)?.spent ?? 0n;
 
-export const showUsdc = (raw: bigint) => `${raw / 1_000_000n}.${String((raw % 1_000_000n) / 10_000n).padStart(2, '0')}`;
+/** Always written the same way, so the server and the browser agree. */
+export const showUsdc = (raw: bigint) =>
+  `${(raw / 1_000_000n).toLocaleString('en-US')}.${String((raw % 1_000_000n) / 10_000n).padStart(2, '0')}`;
 export const showTime = (at: number) => `${Math.floor(at / 60)}:${String(at % 60).padStart(2, '0')}`;

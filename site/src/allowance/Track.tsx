@@ -32,21 +32,27 @@ export function Track({ events }: { events: ContractEvent[] }) {
   );
 }
 
-/** The hours, as lines behind the whole day. */
-export function Hours() {
-  const hours = Array.from({ length: (CLOSES - OPENS) / 60 + 1 }, (_, i) => OPENS + i * 60);
-  return (
-    <div className="hours" aria-hidden="true">
-      <div className="axis">
-        {hours.map((at) => (
-          <span className="hour" key={at} style={x(at)}>
-            {showTime(at)}
-          </span>
-        ))}
-        <span className="hour now" style={x(NOW)}>
-          now
-        </span>
-      </div>
+const HOURS = Array.from({ length: (CLOSES - OPENS) / 60 + 1 }, (_, i) => OPENS + i * 60);
+
+/** The hours, written along the axis. */
+export const Hours = () => (
+  <span className="axis hours">
+    {HOURS.map((at) => (
+      <span key={at} style={x(at)}>
+        {showTime(at)}
+      </span>
+    ))}
+  </span>
+);
+
+/** A line for each hour and one for now, behind the whole day. */
+export const Grid = () => (
+  <div className="columns grid" aria-hidden="true">
+    <div className="axis">
+      {HOURS.map((at) => (
+        <span key={at} style={x(at)} />
+      ))}
+      <span className="now" style={x(NOW)} />
     </div>
-  );
-}
+  </div>
+);
