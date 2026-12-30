@@ -1,0 +1,45 @@
+---
+/** The header of a note, the same on its two sides. On the other side the photo turns into its negative. */
+import type { PublishedNote } from '../notes';
+import Nav from './Nav.astro';
+
+interface Props {
+  note: PublishedNote;
+  /** Reading time of the note, or nothing on the other side. */
+  minutes?: number;
+}
+
+const { note, minutes } = Astro.props;
+const { photo, alt, position } = note.header;
+---
+
+<header class="art art-note">
+  <img
+    src={photo.src}
+    width={photo.width}
+    height={photo.height}
+    alt={alt}
+    fetchpriority="high"
+    style={`object-position: ${position}`}
+  />
+  <Nav />
+  <div class="heading wide">
+    <div>
+      <h1>{note.title[0]} <strong>{note.title[1]}</strong></h1>
+      <div class="cells glass">
+        <div><span class="label">Topic</span>{note.topic}</div>
+        <div><span class="label">Written</span>{note.written}</div>
+        {minutes && <div><span class="label">Read</span>{minutes} {minutes === 1 ? 'minute' : 'minutes'}</div>}
+        {note.build && !minutes && <a href={note.build.code}><span class="label">Code</span>On GitHub</a>}
+        {
+          note.build && (
+            <a href={minutes ? note.build.page : `/${note.folder}/`}>
+              <span class="label">Other side</span>
+              {minutes ? 'How it’s built' : 'Back to the note'}
+            </a>
+          )
+        }
+      </div>
+    </div>
+  </div>
+</header>

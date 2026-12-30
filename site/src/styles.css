@@ -20,6 +20,7 @@ a:focus-visible { outline: 3px solid var(--lamp); outline-offset: 4px; }
 body { margin: 0; font-family: Heros, 'Helvetica Neue', Helvetica, Arial, sans-serif; }
 .night { background: var(--night); color: #fff; font-size: 19px; line-height: 1.55; }
 .paper { background: var(--paper); color: var(--ink); }
+.negative { --page-before: var(--paper); background: #0f2b33; color: #dcebea; }
 
 .wide { padding-left: var(--edge); padding-right: var(--edge); }
 .label { font-family: Michroma, Heros, sans-serif; font-size: 13px; line-height: 1.5; }
@@ -49,7 +50,16 @@ a[href^="http"], .player a { cursor: var(--cursor-outside, pointer); }
 .art-home { height: clamp(600px, 66.1vw, 1000px); background: var(--night); }
 .art-home > img { object-position: 26% 50%; }
 .art-note { height: clamp(620px, 58vw, 880px); background: #1b2429; }
-@keyframes focus { from { filter: blur(18px); transform: scale(1.04); } to { filter: blur(0); transform: none; } }
+@keyframes focus { from { filter: blur(18px) var(--film); transform: scale(1.04); } to { filter: blur(0) var(--film); transform: none; } }
+
+/* The two sides of a note: its photo as it is, or as its own negative */
+.art { --positive: invert(0) brightness(1) contrast(1) saturate(1); --negative: invert(1) brightness(.66) contrast(1.25) saturate(1.2); --film: var(--positive); }
+.negative .art { --film: var(--negative); }
+[data-flip] .art > img { animation: turn .9s ease-in-out both; }
+@keyframes turn { from { filter: blur(0) var(--before, var(--negative)); } to { filter: blur(0) var(--film); } }
+.negative .art { --before: var(--positive); }
+[data-flip] body { animation: turn-page .9s ease-in-out both; }
+@keyframes turn-page { from { background: var(--page-before, #0f2b33); } }
 
 .masthead { font-size: clamp(66px, 17.6vw, 264px); line-height: .84; letter-spacing: -.06em; padding-bottom: .16em; text-indent: -.05em; }
 .heading { padding-bottom: clamp(24px, 3.2vw, 48px); }
@@ -113,6 +123,18 @@ punched-houses canvas { display: block; width: 100%; height: 100%; }
 .text a { text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 4px; transition: background-color .2s, color .2s; }
 .text a:hover { background: var(--accent); color: #fff; }
 
+/* The other side of a note: each rule next to its code, and the dashboard */
+.cells > a { text-decoration: none; }
+.cells > a:hover { background: var(--lamp); color: #000; }
+.cells > a:hover .label { color: #000; }
+.rules { padding-top: clamp(40px, 6vw, 92px); padding-bottom: clamp(56px, 7vw, 104px); display: grid; gap: clamp(56px, 6.4vw, 100px); }
+.rule { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 24px clamp(32px, 5vw, 80px); }
+.rule p { font-size: clamp(25px, 2.4vw, 36px); line-height: 1.2; letter-spacing: -.03em; text-wrap: pretty; }
+.rule pre { margin: 0; overflow-x: auto; font: 14px/1.7 ui-monospace, 'Cascadia Code', Menlo, Consolas, monospace; color: #7fa3a8; }
+.rule code { font: inherit; }
+.rule b { font-weight: 400; color: #9be9f2; }
+.dashboard { display: block; width: 100%; height: 860px; border: 0; }
+
 /* Here both titles take two lines. */
 @media (min-width: 1582px) and (max-width: 2117px) {
   .note:has(punched-houses) { --line: 0px; --gap: 50px; }
@@ -124,6 +146,7 @@ punched-houses canvas { display: block; width: 100%; height: 100%; }
 }
 @media (max-width: 760px) {
   .heading > div { margin-left: 0; }
+  .rule { grid-template-columns: minmax(0, 1fr); }
   .note { grid-template-columns: 1fr; }
   .note:has(punched-houses) { --line: 0px; --gap: 34px; }
   .facts { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 14px; }
@@ -134,6 +157,7 @@ punched-houses canvas { display: block; width: 100%; height: 100%; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .art > img { animation: none; }
+  .art > img, [data-flip] .art > img, [data-flip] body { animation: none; }
+  .art > img { filter: var(--film); }
   .go, .bar a, .bar a::before, .bar a .label, .text a { transition: none; }
 }

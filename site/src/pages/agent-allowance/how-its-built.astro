@@ -1,0 +1,46 @@
+---
+import { rules } from '../../allowance/contract';
+import Heading from '../../components/Heading.astro';
+import Base from '../../layouts/Base.astro';
+import { published } from '../../notes';
+import { subjects } from '../../subjects';
+
+const note = published.find(({ folder }) => folder === 'agent-allowance')!;
+---
+
+<Base
+  title="How it’s built: an allowance for an AI agent | Lago journal"
+  description="The contract that lets an AI agent pay suppliers inside its limits, rule by rule, and the dashboard on top of it."
+  tone="negative"
+  icon={subjects[note.subject]}
+>
+  <Heading note={note} />
+  <main>
+    <section class="rules wide" aria-label="The contract">
+      {
+        rules.map(({ rule, lines }) => (
+          <div class="rule">
+            <p>{rule}</p>
+            <pre tabindex="0"><code>{lines.map(({ text, key }) => [key ? <b>{text}</b> : text, '\n'])}</code></pre>
+          </div>
+        ))
+      }
+    </section>
+    <iframe class="dashboard" src="/agent-allowance/dashboard/" title="The dashboard, with sample data" loading="lazy"></iframe>
+  </main>
+</Base>
+
+<script>
+  /** The dashboard is as tall as what it shows, so only the page scrolls. */
+  document.addEventListener('astro:page-load', () => {
+    const frame = document.querySelector<HTMLIFrameElement>('.dashboard');
+    if (!frame) return;
+    const fit = () => {
+      const body = frame.contentDocument?.body;
+      if (!body) return;
+      new ResizeObserver(() => (frame.style.height = `${body.scrollHeight}px`)).observe(body);
+    };
+    frame.addEventListener('load', fit);
+    if (frame.contentDocument?.readyState === 'complete') fit();
+  });
+</script>

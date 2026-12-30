@@ -15,7 +15,9 @@ import { Dashboard } from '../../allowance/Dashboard';
     <link rel="icon" href="/icons/sky-192.png" type="image/png" sizes="192x192" />
     <script is:inline>
       const dark = matchMedia('(prefers-color-scheme: dark)');
-      const paint = () => (document.documentElement.dataset.theme = dark.matches ? 'dark' : 'light');
+      // Inside the note's other side, which is dark, the dashboard is too.
+      const inside = self !== top;
+      const paint = () => (document.documentElement.dataset.theme = inside || dark.matches ? 'dark' : 'light');
       dark.addEventListener('change', paint);
       paint();
     </script>
