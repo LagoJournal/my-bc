@@ -143,9 +143,10 @@ const ASKS = [
   { at: 6, name: 'pay_debt', open: true },
   { at: 12, name: 'withdraw', open: false },
 ];
-const SERVER = [18, 19, 20];
-const CONTRACT = [10, 11, 12];
-const KEY = -15;
+/** Where each wall starts and ends, in dots from the middle. */
+const SERVER = [16.4, 20.5] as const;
+const CONTRACT = [9.3, 12.5] as const;
+const KEY = -14.5;
 
 /** From one dot to the next. */
 const keyGap = (width: number) => Math.min(13, width < NARROW ? (width - 40) / 41 : (width / 2 - 195) / 35);
@@ -162,20 +163,52 @@ const key: Diagram = {
       narrow ? [middle.x + across * gap, middle.y + along * gap] : [middle.x + along * gap, middle.y + across * gap];
     const small = narrow ? 0.62 : 1;
 
-    const wall = (sizes: number[], size: number, light: number, away: (along: number, across: number) => boolean) => {
-      for (const k of sizes) {
-        for (let a = -k; a <= k; a++) {
-          for (let b = -k; b <= k; b++) {
-            if (Math.max(Math.abs(a), Math.abs(b)) !== k || away(a, b)) continue;
-            dot(pen, ...place(a, b), size * small, cyan(light));
-          }
-        }
+    // The walls are cut out of the same field of waves that goes around the dashboard. Every open way has its door.
+    const mesh = narrow ? 5 : 7;
+    const door = narrow ? 1.1 : 0.9;
+    const field: { x: number; y: number }[] = [];
+    const reach = SERVER[1] * gap;
+    for (let row = 0, down = -reach; down <= reach; row++, down += mesh * 0.866) {
+      for (let right = -reach + (row % 2) * mesh * 0.5; right <= reach; right += mesh) {
+        const [a, b] = narrow ? [down / gap, right / gap] : [right / gap, down / gap];
+        const far = Math.max(Math.abs(a), Math.abs(b));
+        const server = far >= SERVER[0];
+        if (!server && (far < CONTRACT[0] || far > CONTRACT[1])) continue;
+        // The owner doesn't go through the server, so there it's wide open.
+        if (a > 0 ? Math.abs(b) < (server ? 3 : door) : ASKS.some(({ at, open }) => open && Math.abs(b - at) < door)) continue;
+        field.push({ x: middle.x + right, y: middle.y + down });
       }
+    }
+    const SHADES = 7;
+    /** The waves come from the key and the money, and from wherever something reaches a wall. */
+    const walls = (to: Pen, time: number, hit?: { at: [number, number]; strength: number; way: number }) => {
+      const drops = [
+        { at: place(KEY, 0), strength: 0.75, way: 1 },
+        { at: place(0, 0), strength: 0.6, way: 1 },
+        { at: place(20, 0), strength: 0.5, way: 1 },
+        ...(hit ? [hit] : []),
+      ];
+      const shades = Array.from({ length: SHADES }, () => new Path2D());
+      for (const { x, y } of field) {
+        let sum = 0;
+        let total = 0;
+        for (const drop of drops) {
+          const far = Math.hypot(x - drop.at[0], y - drop.at[1]) * (narrow ? 1.6 : 1);
+          const strength = drop.strength * Math.exp(-far / 340);
+          sum += strength * Math.cos(far * (0.1 - 0.05 * drop.strength) - time * drop.way * 0.9);
+          total += strength;
+        }
+        const level = clamp(0.42 + (0.62 * sum) / (total ** 0.62 + 0.12));
+        const radius = mesh * (0.07 + 0.42 * level ** 1.5);
+        const path = shades[Math.min(SHADES - 1, Math.floor(level * SHADES))]!;
+        path.moveTo(x + radius, y);
+        path.arc(x, y, radius, 0, Math.PI * 2);
+      }
+      shades.forEach((path, i) => {
+        to.fillStyle = cyan(0.34 + (0.6 * i) / (SHADES - 1));
+        to.fill(path);
+      });
     };
-    const way = (a: number, b: number) => a < 0 && ASKS.some(({ at, open }) => open && at === b);
-    // The owner doesn't go through the server, so there it's wide open.
-    wall(SERVER, 1.9, 0.6, (a, b) => (way(a, b) && a <= -18) || (a >= 18 && Math.abs(b) < 3));
-    wall(CONTRACT, 2.3, 0.8, (a, b) => (way(a, b) && a <= -10) || (a >= 10 && b === 0));
 
     const outside = (i: number) => (narrow ? -20 - (124 - i * 24) / gap : -34);
     const paths = ASKS.map(({ at, open }, i) => {
@@ -185,7 +218,7 @@ const key: Diagram = {
         const [x, y] = place(a, at);
         dots.push({ a, x, y });
       }
-      return { open, last, first: outside(i), dots, stop: place(-21.3, at) };
+      return { open, last, first: outside(i), dots, stop: place(-21.6, at) };
     });
     const own = Array.from({ length: narrow ? 23 : 31 }, (_, i) => {
       const [x, y] = place(4 + i, 0);
@@ -246,6 +279,7 @@ const key: Diagram = {
       const calm = clamp((each - since) / 0.8);
       const which = order[turn];
       if (which === undefined) {
+        walls(to, time);
         const front = own.at(-1)!.a - since * speed;
         for (const { a, x, y } of own) {
           const lit = wake(a - Math.max(front, 4), long) * calm;
@@ -255,6 +289,8 @@ const key: Diagram = {
         return;
       }
       const { open, first, last, dots, stop } = paths[which]!;
+      const touches = (-21 - first) / speed;
+      walls(to, time, { at: stop, strength: 0.9 * swell((since - touches) / (each - touches)), way: open ? 1 : -1 });
       const front = first + since * speed;
       const arrives = (last - first) / speed;
       const gone = since > arrives ? Math.exp(-(since - arrives) * 1.4) : 1;
