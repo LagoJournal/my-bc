@@ -221,6 +221,33 @@ contract AgentAllowanceTest is Test {
         vm.stopPrank();
     }
 
+    function test_HeldInvoiceWaitsForTheOwner() public {
+        vm.expectEmit(address(allowance));
+        emit AgentAllowance.InvoiceHeld(supplier, 120 * USDC, INVOICE, "too high");
+        vm.prank(agent);
+        allowance.holdInvoice(supplier, 120 * USDC, INVOICE, "too high");
+        assertEq(allowance.apLedger(supplier), 0);
+
+        register(owner, 120 * USDC);
+        assertEq(allowance.apLedger(supplier), 120 * USDC);
+
+        vm.prank(stranger);
+        vm.expectRevert("auth failed");
+        allowance.holdInvoice(supplier, 1, INVOICE, "");
+    }
+
+    function test_OnlyTheOwnerChangesTheMaxIncrease() public {
+        vm.prank(agent);
+        vm.expectRevert("auth failed");
+        allowance.setMaxIncrease(500);
+
+        vm.expectEmit(address(allowance));
+        emit AgentAllowance.MaxIncreaseSet(30);
+        vm.prank(owner);
+        allowance.setMaxIncrease(30);
+        assertEq(allowance.maxIncrease(), 30);
+    }
+
     function test_OwnerWithdrawsAnyAmount() public {
         vm.prank(owner);
         allowance.withdraw(300 * USDC);

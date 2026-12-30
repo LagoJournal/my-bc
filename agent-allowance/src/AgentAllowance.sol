@@ -20,16 +20,19 @@ uint256 public spent;
 uint256 public ts_lastTx;
 uint256 public thrl_pay;
 uint256 public thrl_register;
+uint256 public maxIncrease; // in percent, over what a supplier is usually paid
 
 event DebtRegistered(address indexed supplier, uint256 amount, bytes32 invoiceHash, address by);
 event DebtPaid(address indexed supplier, uint256 amount, bytes32 invoiceHash, address by);
 event PaymentRefused(address indexed supplier, uint256 amount, bytes32 invoiceHash, string reason);
+event InvoiceHeld(address indexed supplier, uint256 amount, bytes32 invoiceHash, string reason);
 
 event AgentSet(address agent);
 event SupplierSet(address indexed supplier, bool isApproved);
 event PayThresholdSet(uint256 amount);
 event RegThresholdSet(uint256 amount);
 event BudgetSet(uint256 amount);
+event MaxIncreaseSet(uint256 percent);
 event Withdrawn(uint256 amount);
 
 modifier onlyOwner{
@@ -70,6 +73,11 @@ function setRegThreshold(uint256 amount) external onlyOwner {
 function setBudget(uint256 amount) external onlyOwner {
  budget = amount;
  emit BudgetSet(amount);
+}
+
+function setMaxIncrease(uint256 percent) external onlyOwner {
+ maxIncrease = percent;
+ emit MaxIncreaseSet(percent);
 }
 
 function withdraw(uint256 amount) external onlyOwner {
@@ -114,6 +122,11 @@ function registerDebt(address supplier, uint256 amount, bytes32 invoiceHash) ext
   apLedger[supplier] += amount;
   
   emit DebtRegistered(supplier, amount, invoiceHash, msg.sender);
+}
+
+// The agent leaves an invoice for the owner, who can still register it.
+function holdInvoice(address supplier, uint256 amount, bytes32 invoiceHash, string calldata reason) external onlyAuth{
+  emit InvoiceHeld(supplier, amount, invoiceHash, reason);
 }
 
 function payDebt(address supplier, uint256 amount, bytes32 invoiceHash) external onlyAuth{
