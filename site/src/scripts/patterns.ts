@@ -2,6 +2,7 @@
  * One picture for each module of the agent: a single idea in dots and squares, symmetric and slow. Cyan is the
  * machine at work, and amber is what matters. The glow comes from screen.ts.
  */
+import maskPicture from '../assets/allowance/mask.webp';
 import { tube, type Screen } from './screen';
 
 export interface Facts {
@@ -84,51 +85,80 @@ const reader: Pattern = (pen, width, height, { read }) => {
   };
 };
 
+/** The Mii's head from the front, as a scan: light in red, depth in green, and where there is something in blue. */
+const mask = new Image();
+mask.src = maskPicture.src;
+
 /**
- * Judge. A laser that points at you, opened like a fan, goes up and down through a bit of smoke. Mostly it finds
- * nothing. When something is there, the light bends over it and stays for a moment. The unusual ones are amber.
+ * Judge. A laser that points at you, opened like a fan, goes up and down through a bit of smoke. Sometimes there is a
+ * mask: going down, the light draws it line by line, and going up, it wipes it away. The unusual ones are amber.
  */
 const judge: Pattern = (pen, width, height) => {
   const middle = { x: width / 2, y: height / 2 };
-  const wide = Math.min(width * 0.45, height * 0.5);
-  const tall = Math.min(width, height) * 0.4;
+  const tall = Math.min(width * 0.46, height * 0.44);
+  const wide = Math.min(width * 0.46, tall * 1.25);
+  const lift = tall * 0.17;
   const rays = 45;
-  const rows = 15;
-  const pass = 3.4; // seconds from one end to the other
-  /** What each pass finds: nothing, something normal or something that isn't. */
-  const found = (n: number) => [0, 1, 0, 2][((n % 4) + 4) % 4]!;
-  const relief = (n: number, u: number, v: number) => (found(n) ? Math.sqrt(Math.max(0, 1 - (u / 0.42) ** 2 - (v / 0.62) ** 2)) : 0);
-  const lift = tall * 0.34;
-  /** When the line goes over a height, from 0 to 1 in its pass. */
-  const reaches = (n: number, v: number) => Math.acos(n % 2 ? -v : v) / Math.PI;
+  const rows = 116;
+  const across = 200;
+  const pass = 3.6; // seconds from one end to the other
+  const shades = 5;
+
+  const small = document.createElement('canvas');
+  small.width = across;
+  small.height = rows;
+  const scan = small.getContext('2d', { willReadFrequently: true })!;
+  scan.imageSmoothingQuality = 'high';
+  if (mask.naturalWidth) scan.drawImage(mask, 0, 0, across, rows);
+  const data = scan.getImageData(0, 0, across, rows).data;
+  const depth = (c: number, r: number) => {
+    const at = (Math.round(clamp(r / rows) * (rows - 1)) * across + Math.round(clamp(c / across) * (across - 1))) * 4;
+    return data[at + 2]! > 128 ? 0.25 + (0.75 * data[at + 1]!) / 255 : 0;
+  };
+  // Each line of the mask, thicker where there is more light, and lifted by how close it is to you.
+  const [cell, line] = [(tall * 2) / across, (tall * 2) / rows];
+  const lines = Array.from({ length: rows }, (_, r) => {
+    const paths = Array.from({ length: shades }, () => new Path2D());
+    for (let c = 0; c < across; c++) {
+      const at = (r * across + c) * 4;
+      if (data[at + 2]! < 128) continue;
+      const light = data[at]! / 255;
+      const thick = line * (0.22 + 0.5 * light);
+      const y = middle.y - tall + (r + 0.5) * line - depth(c, r) * lift + lift * 0.5;
+      paths[Math.min(shades - 1, Math.floor(light * shades))]!.rect(middle.x - tall + c * cell, y - thick / 2, cell * 1.05, thick);
+    }
+    return paths;
+  });
   return (time) => {
     const turn = Math.floor(time / pass);
     const n = (time % pass) / pass;
-    const beam = Math.cos(n * Math.PI) * (turn % 2 ? -1 : 1);
-    const y = middle.y + beam * tall;
-    // What it found is drawn in a few lines, that go out slowly.
-    for (let i = 0; i < rows; i++) {
-      const v = ((i + 0.5) / rows) * 2 - 1;
-      const when = n >= reaches(turn, v) ? turn : turn - 1;
-      const age = (n - reaches(when, v) + turn - when) * pass;
-      const warm = found(when) === 2;
-      for (let c = 0; c < 61; c++) {
-        const u = (c / 60) * 2 - 1;
-        const high = relief(when, u, v);
-        const light = high ? 1.25 * Math.exp(-age * 0.38) : 0.3 * Math.exp(-age * 2.6);
-        if (light > 0.03) dot(pen, middle.x + u * wide, middle.y + v * tall - high * lift, high ? 1.6 : 0.9, (warm && high ? amber : cyan)(light));
-      }
+    const down = turn % 2 === 0;
+    const beam = Math.cos(n * Math.PI) * (down ? -1 : 1);
+    const visit = Math.floor(turn / 2) % 3; // a mask, nothing, and an unusual mask
+    const there = visit !== 1;
+    const warm = visit === 2;
+    const paint = warm ? amber : cyan;
+    // Going down the light draws the mask. Going up it wipes it away.
+    for (let r = 0; there && r < rows; r++) {
+      const v = ((r + 0.5) / rows) * 2 - 1;
+      if (v > beam) break;
+      const fresh = Math.exp(-(beam - v) * (down ? 5 : 40));
+      lines[r]!.forEach((path, shade) => {
+        const light = 0.1 + (0.78 * shade) / (shades - 1);
+        pen.fillStyle = paint(light + 0.45 * fresh);
+        pen.fill(path);
+      });
     }
     // The fan. Smoke drifts through it, so no ray is even.
+    const y = middle.y + beam * tall;
     for (let c = 0; c < rays; c++) {
       const u = (c / (rays - 1)) * 2 - 1;
-      const high = relief(turn, u, beam);
-      const end = { x: middle.x + u * wide, y: y - high * lift };
-      const color = high && found(turn) === 2 ? amber : cyan;
+      const high = depth(((u * wide) / tall + 1) * 0.5 * across, ((beam + 1) / 2) * rows) * (there && Math.abs(u * wide) < tall ? 1 : 0);
+      const end = { x: middle.x + u * wide, y: y - high * lift + (high ? lift * 0.5 : 0) };
       const light = pen.createLinearGradient(middle.x, middle.y, end.x, end.y);
       for (let k = 0; k <= 6; k++) {
         const smoke = 0.5 + 0.5 * Math.sin(c * 0.55 + k * 1.3 - time * 1.1) * Math.sin(c * 0.21 - k * 0.8 + time * 0.6);
-        light.addColorStop(k / 6, color((0.1 + 0.5 * smoke) * (0.95 - (0.45 * k) / 6)));
+        light.addColorStop(k / 6, (high ? paint : cyan)((0.06 + 0.34 * smoke) * (0.95 - (0.45 * k) / 6)));
       }
       pen.beginPath();
       pen.moveTo(middle.x, middle.y);
@@ -136,17 +166,22 @@ const judge: Pattern = (pen, width, height) => {
       pen.strokeStyle = light;
       pen.lineWidth = 1;
       pen.stroke();
-      dot(pen, end.x, end.y, 1.9, color === amber ? amber(1) : WHITE);
+    }
+    // Where it falls, dot by dot.
+    for (let c = 0; c <= 120; c++) {
+      const u = (c / 120) * 2 - 1;
+      const high = there && Math.abs(u * wide) < tall ? depth(((u * wide) / tall + 1) * 0.5 * across, ((beam + 1) / 2) * rows) : 0;
+      dot(pen, middle.x + u * wide, y - high * lift + (high ? lift * 0.5 : 0), 1.3, high && warm ? amber(1) : WHITE);
     }
     // The lamp, brightest when it looks straight at you, with the long flare of an old lens.
-    const straight = bell(beam / 0.22);
+    const straight = bell(beam / 0.2);
     const flare = pen.createLinearGradient(middle.x - wide, 0, middle.x + wide, 0);
     flare.addColorStop(0, cyan(0));
-    flare.addColorStop(0.5, cyan(0.25 + 0.75 * straight));
+    flare.addColorStop(0.5, cyan(0.2 + 0.8 * straight));
     flare.addColorStop(1, cyan(0));
     pen.fillStyle = flare;
     pen.fillRect(middle.x - wide, middle.y - 0.6 - straight, wide * 2, 1.2 + straight * 2);
-    dot(pen, middle.x, middle.y, 3 + 5 * straight, WHITE);
+    dot(pen, middle.x, middle.y, 2 + 5 * straight, WHITE);
   };
 };
 
@@ -244,50 +279,78 @@ const wallet: Pattern = (pen, width, height) => {
 };
 
 /**
- * Reporter. One dot travels along a line. When it hits a bump it stops, turns amber, and says who knows.
+ * Reporter. One point travels through empty space and never arrives. Now and then it hits something, turns amber
+ * for a second, says who knows, and goes on.
  */
 const reporter: Pattern = (pen, width, height) => {
-  const wide = width * 0.84;
-  const left = width / 2 - wide / 2;
-  const base = height * 0.56;
-  const tall = Math.min(width, height) * 0.13;
-  const beads = 61;
-  const round = 5.6;
-  const [climbs, stays] = [2.1, 1.3];
-  const size = Math.max(12, wide * 0.04);
+  const middle = { x: width / 2, y: height / 2 };
+  const size = Math.max(12, width * 0.034);
+  const round = 6;
+  const hits = 3.2;
+  const speed = width * 0.42;
+  const slows = 1.25; // how long the hit holds it back
+  const specks = 46;
   return (time) => {
     const turn = Math.floor(time / round);
     const at = time % round;
-    const bump = 0.34 + 0.32 * chance(turn * 4.1 + 1);
-    const grows = ease(at / 0.8) * (1 - ease((at - round + 0.8) / 0.7));
-    const rise = (n: number) => tall * grows * bell((n - bump) / 0.055);
-    // It arrives, waits on top, and goes on.
-    const n = at < climbs ? (1 - (1 - at / climbs) ** 1.35) * bump : at < climbs + stays ? bump : mix(bump, 1, ((at - climbs - stays) / (round - climbs - stays)) ** 1.35);
-    const alarm = ease((at - climbs + 0.12) / 0.12) * (1 - ease((at - climbs - stays) / 0.25));
-    for (let i = 0; i < beads; i++) {
-      const k = i / (beads - 1);
-      const near = alarm * bell((k - bump) / 0.07);
-      dot(pen, left + k * wide, base - rise(k), 1.5 + 0.7 * near, near > 0.1 ? amber(0.4 + 0.6 * near) : cyan(0.75));
+    const since = at - hits;
+    // We travel with the point, so what moves is the space around it. The hit almost stops it.
+    const lost = 0.94 * slows * speed;
+    const gone = time * speed - turn * lost - (since > 0 ? lost * ease(since / (slows * 1.6)) : 0);
+    const alarm = since < 0 ? 0 : ease(since / 0.05) * (1 - ease((since - 1.25) / 0.35));
+    const hit = since < 0 ? 0 : Math.exp(-since * 5);
+    const moving = since < 0 ? 1 : clamp(ease((since - 0.9) / 1));
+
+    for (let i = 0; i < specks; i++) {
+      const near = 0.12 + 0.88 * chance(i * 3.9) ** 2;
+      const span = width * 1.3;
+      const x = ((((chance(i * 1.7) * span - gone * near) % span) + span) % span) - width * 0.15;
+      const y = height * (0.04 + 0.92 * chance(i * 5.3));
+      const long = near * speed * 0.05 * moving;
+      pen.fillStyle = cyan(0.18 + 0.5 * near);
+      pen.fillRect(x, y - 0.6 - near * 0.4, 1.4 + near + long, 1.2 + near * 0.8);
     }
-    const x = left + n * wide;
-    const y = base - rise(n);
-    const seen = ease(at / 0.25) * (1 - ease((at - round + 0.25) / 0.25));
-    dot(pen, x, y, 6 + 2 * alarm, alarm > 0.05 ? amber(1) : `rgba(205,246,252,${seen})`);
+    // The way behind it.
+    const back = pen.createLinearGradient(middle.x - width * 0.4, 0, middle.x, 0);
+    back.addColorStop(0, cyan(0));
+    back.addColorStop(1, cyan(0.75 * moving));
+    pen.fillStyle = back;
+    pen.fillRect(middle.x - width * 0.4, middle.y - 0.8, width * 0.4, 1.6);
+
+    // What it hits can't be seen until they touch. It breaks into squares that fly off.
+    if (since > 0 && since < 2.2) {
+      const spread = 1 - Math.exp(-since * 2.6);
+      for (let i = 0; i < 34; i++) {
+        const side = (i % 2 ? 1 : -1) * (0.12 + 1.35 * chance(i * 2.3));
+        const far = width * (0.06 + 0.3 * chance(i * 6.1)) * spread;
+        square(pen, middle.x + 9 + Math.cos(side) * far, middle.y + Math.sin(side) * far, (0.9 + 1.7 * chance(i * 4.7)) * (1 - since / 2.2), amber(1 - since / 2.2));
+      }
+      for (const [late, strong] of [[0, 0.9], [0.16, 0.5]] as const) {
+        const age = since - late;
+        if (age < 0) continue;
+        pen.beginPath();
+        pen.arc(middle.x, middle.y, width * 0.34 * (1 - Math.exp(-age * 2.4)), 0, TAU);
+        pen.strokeStyle = amber(strong * Math.exp(-age * 3));
+        pen.lineWidth = 1.4;
+        pen.stroke();
+      }
+    }
+    const knocked = middle.x - 13 * hit * Math.cos(since * 16);
+    dot(pen, knocked, middle.y, 5.5 + 4.5 * hit, alarm > 0.05 ? amber(1) : WHITE);
     if (alarm < 0.02) return;
     pen.font = `${size}px Michroma, sans-serif`;
     pen.textAlign = 'center';
     pen.textBaseline = 'middle';
     const half = pen.measureText('Staff notified').width / 2 + size * 0.9;
-    const middle = Math.min(width - half - 14, Math.max(half + 14, x));
-    const over = y - size * 3.1;
+    const over = middle.y - size * 3.6;
     pen.globalAlpha = alarm;
     pen.fillStyle = amber(1);
-    pen.fillRect(middle - half, over - size, half * 2, size * 2);
+    pen.fillRect(middle.x - half, over - size, half * 2, size * 2);
     pen.globalCompositeOperation = 'destination-out';
-    pen.fillText('Staff notified', middle, over);
+    pen.fillText('Staff notified', middle.x, over);
     // Dark on light needs more weight than light on dark.
     pen.lineWidth = size * 0.07;
-    pen.strokeText('Staff notified', middle, over);
+    pen.strokeText('Staff notified', middle.x, over);
     pen.globalCompositeOperation = 'source-over';
     pen.globalAlpha = 1;
   };
@@ -295,9 +358,9 @@ const reporter: Pattern = (pen, width, height) => {
 
 const patterns: Record<string, Pattern> = { reader, judge, memory, wallet, reporter };
 /** The moment to show where nothing should move. */
-const STILL: Record<string, number> = { reader: 9.6, judge: 12.2, memory: 7.2, wallet: 3.7, reporter: 2.8 };
+const STILL: Record<string, number> = { reader: 9.6, judge: 17.4, memory: 7.2, wallet: 3.7, reporter: 3.75 };
 /** How long the light stays on each screen. */
-const FADE: Record<string, number> = { reader: 0.35, judge: 0.78, memory: 0.4, wallet: 0.35, reporter: 0.6 };
+const FADE: Record<string, number> = { reader: 0.35, judge: 0.55, memory: 0.4, wallet: 0.35, reporter: 0.5 };
 
 class ModulePattern extends HTMLElement {
   #stop?: () => void;
@@ -336,8 +399,8 @@ class ModulePattern extends HTMLElement {
       draw = patterns[name]!(pen, width, height, facts);
       paint();
     });
-    // The label's typeface has to be there before the first picture.
-    document.fonts.load('16px Michroma').finally(() => sized.observe(this));
+    // The mask and the label's typeface have to be there before the first picture.
+    Promise.allSettled([document.fonts.load('16px Michroma'), mask.decode()]).then(() => sized.observe(this));
 
     const move = (now: number) => {
       frame = requestAnimationFrame(move);
