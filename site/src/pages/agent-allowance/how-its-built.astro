@@ -1,5 +1,6 @@
 ---
 import { rules } from '../../allowance/contract';
+import { drops, now } from '../../allowance/drops';
 import Heading from '../../components/Heading.astro';
 import Base from '../../layouts/Base.astro';
 import { published } from '../../notes';
@@ -26,11 +27,16 @@ const note = published.find(({ folder }) => folder === 'agent-allowance')!;
         ))
       }
     </section>
-    <iframe class="dashboard" src="/agent-allowance/dashboard/" title="The dashboard, with sample data" loading="lazy"></iframe>
+    <wave-field class="surround" data-drops={JSON.stringify(drops)} data-now={now}>
+      <canvas aria-hidden="true"></canvas>
+      <iframe class="dashboard" src="/agent-allowance/dashboard/" title="The dashboard, with sample data" loading="lazy"></iframe>
+    </wave-field>
   </main>
 </Base>
 
 <script>
+  import '../../scripts/waves';
+
   /** The dashboard is as tall as what it shows, so only the page scrolls. */
   document.addEventListener('astro:page-load', () => {
     const frame = document.querySelector<HTMLIFrameElement>('.dashboard');

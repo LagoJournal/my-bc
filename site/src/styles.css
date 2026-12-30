@@ -134,7 +134,10 @@ punched-houses canvas { display: block; width: 100%; height: 100%; }
 .rule pre { margin: 0; overflow-x: auto; font: 14px/1.7 ui-monospace, 'Cascadia Code', Menlo, Consolas, monospace; color: #7fa3a8; }
 .rule code { font: inherit; }
 .rule b { font-weight: 400; color: #9be9f2; }
-.dashboard { display: block; width: 100%; height: 860px; border: 0; }
+.dashboard { position: relative; display: block; width: 100%; height: 860px; border: 0; }
+wave-field { display: block; position: relative; }
+wave-field > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.surround { padding: clamp(56px, 9vw, 150px) clamp(14px, 9vw, 150px); }
 
 /* Here both titles take two lines. */
 @media (min-width: 1582px) and (max-width: 2117px) {

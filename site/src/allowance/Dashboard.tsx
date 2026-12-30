@@ -67,6 +67,8 @@ export function Dashboard() {
                 const { amount } = row.invoice;
                 const { invoiceHash } = row.events[0];
                 setEvents([...events, { name: 'DebtPaid', by: 'owner', at: NOW, amount, invoiceHash }]);
+                // The note around the dashboard answers with a wave.
+                parent.postMessage({ paid: Number(amount) }, location.origin);
               }}
             />
           ))}
