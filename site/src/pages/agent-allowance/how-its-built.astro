@@ -1,5 +1,5 @@
 ---
-import { rules } from '../../allowance/contract';
+import { modules, rules } from '../../allowance/contract';
 import { drops, now } from '../../allowance/drops';
 import Heading from '../../components/Heading.astro';
 import Base from '../../layouts/Base.astro';
@@ -11,7 +11,7 @@ const note = published.find(({ folder }) => folder === 'agent-allowance')!;
 
 <Base
   title="How it’s built: an allowance for an AI agent | Lago journal"
-  description="The contract that lets an AI agent pay suppliers inside its limits, rule by rule, and the dashboard on top of it."
+  description="The contract that lets an AI agent pay suppliers inside its limits, rule by rule, the dashboard on top of it, and the agent, module by module."
   tone="negative"
   icon={subjects[note.subject]}
 >
@@ -31,6 +31,16 @@ const note = published.find(({ folder }) => folder === 'agent-allowance')!;
       <canvas aria-hidden="true"></canvas>
       <iframe class="dashboard" src="/agent-allowance/dashboard/" title="The dashboard, with sample data" loading="lazy"></iframe>
     </wave-field>
+    <section class="rules wide" aria-label="The agent">
+      {
+        modules.map(({ name, rule, lines }) => (
+          <div class="rule">
+            <p><strong>{name}.</strong> {rule}</p>
+            <pre tabindex="0"><code>{lines.map(({ text, key }) => [key ? <b>{text}</b> : text, '\n'])}</code></pre>
+          </div>
+        ))
+      }
+    </section>
   </main>
 </Base>
 
