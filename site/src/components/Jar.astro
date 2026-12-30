@@ -5,15 +5,10 @@ import glass from '../assets/jar/jar.webp';
 import { amountAt, START } from '../scripts/amounts';
 import Arrow from './Arrow.astro';
 import '../jar.css';
-
-interface Props {
-  /** Starts out of sight, on a page that opens with pictures marked `data-no-jar`. */
-  away: boolean;
-}
-const { away } = Astro.props;
 ---
 
-<aside class:list={["jar", { away }]} aria-label="Fund me jar">
+<!-- Out of sight until its script runs, so nobody meets a jar that doesn't answer. -->
+<aside class="jar away" aria-label="Fund me jar">
   <div class="stage">
     <canvas class="jar-mii behind" aria-hidden="true"></canvas>
     <img class="glassjar" src={dark.src} alt="" />
@@ -41,5 +36,9 @@ const { away } = Astro.props;
   import { mount } from '../scripts/jar';
 
   const jar = document.querySelector<HTMLElement>('.jar');
-  if (jar) mount(jar);
+  // A tab left open through an update of the site gets this script a second time, for the same jar.
+  if (jar && !jar.dataset.live) {
+    jar.dataset.live = '';
+    mount(jar);
+  }
 </script>
