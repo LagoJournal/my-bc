@@ -1,8 +1,10 @@
 /**
- * One generative picture for each module of the agent. Each shows what its module does, with dots:
- * the reader orders letters, the judge is a filter, the memory grows rings like a tree, the wallet keeps a key
- * behind two walls, and the reporter sends word to the owner and waits for the answer.
+ * One picture for each module of the agent, as old analog instruments in two colours. Cyan is the machine at work,
+ * and amber is what matters. The reader decodes an invoice, the judge scans one with a laser, the memory is a tree
+ * trunk, the wallet is an echo radar, and the reporter raises a flag. The screen itself is in screen.ts.
  */
+import { tube, type Screen } from './screen';
+
 export interface Facts {
   /** What an invoice says, line by line. */
   lines: string[];
@@ -15,400 +17,496 @@ type Draw = (time: number) => void;
 type Pattern = (pen: CanvasRenderingContext2D, width: number, height: number, facts: Facts) => Draw;
 
 const TAU = Math.PI * 2;
-const DIM = [46, 104, 115];
-const LIT = [155, 233, 242];
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
 const ease = (n: number) => clamp(n) ** 2 * (3 - 2 * clamp(n));
 const mix = (from: number, to: number, n: number) => from + (to - from) * n;
-const ink = (light: number) => `rgb(${DIM.map((dim, i) => Math.round(mix(dim, LIT[i]!, clamp(light)))).join()})`;
+const bell = (n: number) => Math.exp(-n * n);
+const cyan = (light: number) => `rgba(120,222,235,${clamp(light)})`;
+const amber = (light: number) => `rgba(255,176,32,${clamp(light)})`;
 /** The same number from 0 to 1 every time for the same seed. */
 const chance = (seed: number) => {
-  const wave = Math.sin(seed * 127.1) * 43758.5453;
+  const wave = Math.sin(seed * 127.1 + 3.3) * 43758.5453;
   return wave - Math.floor(wave);
 };
-
-/** Collects dots by how lit they are, so that each shade is painted once. */
-function dots(pen: CanvasRenderingContext2D) {
-  const shades = Array.from({ length: 9 }, () => new Path2D());
-  return {
-    add(x: number, y: number, radius: number, light: number) {
-      if (radius < 0.25) return;
-      const path = shades[Math.round(clamp(light) * 8)]!;
-      path.moveTo(x + radius, y);
-      path.arc(x, y, radius, 0, TAU);
-    },
-    paint: () =>
-      shades.forEach((path, i) => {
-        pen.fillStyle = ink(i / 8);
-        pen.fill(path);
-      }),
-  };
-}
+/** A smooth bump around a circle, the same each time for the same seed. */
+const bumps = (angle: number, seed: number, from: number, count: number) => {
+  let sum = 0;
+  for (let k = 0; k < count; k++) sum += (Math.sin(angle * (from + k) + chance(seed + k * 7.3) * TAU) * (0.4 + 0.6 * chance(seed + k * 3.1))) / (1 + k * 0.5);
+  return sum;
+};
+const line = (pen: CanvasRenderingContext2D, points: [number, number][], color: string, thick: number, closed = false) => {
+  pen.beginPath();
+  points.forEach(([x, y], i) => (i ? pen.lineTo(x, y) : pen.moveTo(x, y)));
+  if (closed) pen.closePath();
+  pen.strokeStyle = color;
+  pen.lineWidth = thick;
+  pen.stroke();
+};
 
 /**
- * Reader. The letters of an invoice float around in disorder. The eye goes along in jumps, and where it lands they
- * fall into place, until the invoice can be read. Then only what the agent needs stays lit.
+ * Reader. The invoice as the bytes it's made of. A beam reads it line by line, and the bytes the agent needs turn
+ * into words. They are the real bytes of these words, so the page shows a true decoding.
  */
 const reader: Pattern = (pen, width, height, { lines, needed }) => {
-  const longest = Math.max(...lines.map((line) => line.length));
-  const cell = (width * 0.82) / longest;
-  const size = cell / 0.6;
-  const lead = Math.min(size * 2.5, (height * 0.7) / lines.length);
-  const left = width * 0.09;
-  const top = height / 2 - ((lines.length - 1) * lead) / 2;
-  const letters = lines.flatMap((line, row) =>
-    [...line].flatMap((letter, i) => (letter === ' ' ? [] : [{ letter, row, x: left + (i + 0.5) * cell, y: top + row * lead }])),
+  const across = 10;
+  const rows = lines.flatMap((text, i) =>
+    Array.from({ length: Math.ceil(text.length / across) }, (_, n) => ({
+      text: text.slice(n * across, (n + 1) * across).padEnd(across),
+      needed: needed.includes(i),
+    })),
   );
-  const loose = Math.round((width * height) / 1100);
-  const all = letters.map(({ letter }) => letter);
-  const jumps = 4; // to read one line
-  const starts = 1.6;
-  const beat = 0.24;
-  const ends = starts + lines.length * jumps * beat;
-  const float = (seed: number, time: number) => ({
-    x: chance(seed) * width + 16 * Math.sin(time * 0.5 + seed * 3) + 9 * Math.sin(time * 0.9 + seed),
-    y: chance(seed + 0.5) * height + 16 * Math.cos(time * 0.42 + seed * 2) + 9 * Math.cos(time * 0.8 + seed * 5),
-    turn: Math.sin(time * 0.4 + seed * 7) * 1.4,
-  });
+  const cell = Math.min((width * 0.8) / across, (height * 0.74) / rows.length / 1.3);
+  const lead = cell * 1.3;
+  const left = width / 2 - (cell * across) / 2;
+  const top = height / 2 - (lead * rows.length) / 2;
+  const round = 11;
+  const pair = (n: number) => Math.floor(chance(n) * 256).toString(16).padStart(2, '0').toUpperCase();
   return (time) => {
-    const at = time % (ends + 5);
-    const gone = ease((at - ends - 3.6) / 1.4);
+    const at = time % round;
+    const beam = at < 5.2 ? (at / 5.2) * (rows.length + 2) - 1 : -9;
+    const back = ease((at - 9.8) / 1);
     pen.textAlign = 'center';
     pen.textBaseline = 'middle';
-    const write = (letter: string, x: number, y: number, turn: number, scale: number, light: number, shown = 1) => {
-      pen.save();
-      pen.translate(x, y);
-      pen.rotate(turn);
-      pen.globalAlpha = shown;
-      pen.font = `${size * scale}px ui-monospace, Menlo, Consolas, monospace`;
-      pen.fillStyle = ink(light);
-      pen.fillText(letter, 0, 0);
-      pen.restore();
-    };
-    // The noise around it steps back while the invoice is being read.
-    const quiet = ease((at - starts) / 2) * (1 - gone);
-    for (let i = 0; i < loose; i++) {
-      const { x, y, turn } = float(i + 400, time);
-      write(all[i % all.length]!, x, y, turn, 0.55 + 0.4 * chance(i * 3.1), 0, mix(0.8, 0.2, quiet));
-    }
-    letters.forEach(({ letter, row, x, y }, i) => {
-      const step = row * jumps + Math.floor(((x - left) / (width * 0.82)) * jumps);
-      const seen = at - starts - step * beat;
-      const placed = ease(seen / 0.5) * (1 - gone);
-      const from = float(i, time);
-      const glance = Math.exp(-(((seen - 0.25) / 0.3) ** 2));
-      const known = ease((at - ends - 0.3) / 0.8);
-      const light = mix(0.45, needed.includes(row) ? 1 : mix(0.6, 0.12, known), placed);
-      write(letter, mix(from.x, x, placed), mix(from.y, y, placed), from.turn * (1 - placed), 1 + 0.35 * glance, light + glance);
+    rows.forEach((row, r) => {
+      const since = (beam < -1 ? 99 : beam - r) * (5.2 / (rows.length + 2));
+      const y = top + (r + 0.5) * lead;
+      // The beam pulls the line sideways, like a bad signal.
+      const pull = bell((beam - r - 0.5) / 0.7) * cell * 0.5 * Math.sin(time * 40 + r);
+      [...row.text].forEach((letter, i) => {
+        const x = left + (i + 0.5) * cell + pull;
+        const local = since - i * 0.045;
+        const open = row.needed ? ease(local / 0.7) * (1 - back) : 0;
+        const spin = row.needed && ((local > 0 && local < 0.7) || (back > 0 && back < 1));
+        const code = spin ? pair(Math.floor(time * 22) + i * 9 + r) : letter.charCodeAt(0).toString(16).toUpperCase();
+        if (open < 0.98) {
+          pen.font = `600 ${cell * 0.62}px ui-monospace, Menlo, Consolas, monospace`;
+          const flicker = 0.42 + 0.1 * chance(Math.floor(time * 6) + i * 3.7 + r * 17);
+          pen.fillStyle = spin ? amber(0.9 * (1 - open * 0.7)) : cyan(flicker + 0.7 * bell((beam - r - 0.5) / 0.8) - 0.12 * ease(since / 2) * (1 - back));
+          pen.fillText(code, x, y);
+        }
+        if (open > 0.02 && letter !== ' ') {
+          pen.font = `700 ${cell * mix(0.7, 1.16, open)}px ui-monospace, Menlo, Consolas, monospace`;
+          pen.fillStyle = amber(open);
+          pen.fillText(letter, x, y);
+        }
+      });
     });
+    if (beam > -2) {
+      const y = top + beam * lead;
+      const light = pen.createLinearGradient(0, y - lead * 1.6, 0, y);
+      light.addColorStop(0, cyan(0));
+      light.addColorStop(1, cyan(0.2));
+      pen.fillStyle = light;
+      pen.fillRect(0, y - lead * 1.6, width, lead * 1.6);
+      line(pen, [[0, y], [width, y]], cyan(0.95), 1.6);
+    }
   };
 };
 
 /**
- * Judge. Invoices fall through three sieves. The first closes for the ones nobody signed, the hollow ones.
- * The second stops new suppliers, the square ones. The third has holes for usual amounts, so the big ones can't pass.
- * What the last two stop isn't lost: it rolls off to the owner.
+ * Judge. An invoice, as an object, goes through a cave where a sheet of laser light cuts it. Behind the light its
+ * shape is known, slice by slice. What sticks out more than it should turns amber.
  */
 const judge: Pattern = (pen, width, height) => {
-  const lanes = Math.max(9, Math.round(width / 40));
-  const lane = width / lanes;
-  const usual = lane * 0.17;
-  const sieves = [0.3, 0.53, 0.76].map((at) => at * height);
-  const speed = height / 7;
-  const every = 0.95;
-  const kindOf = (seed: number) => {
-    const dice = chance(seed);
-    if (dice < 0.24) return { stop: 0, shape: 'hollow', radius: usual };
-    if (dice < 0.38) return { stop: 1, shape: 'square', radius: lane * 0.29 };
-    if (dice < 0.54) return { stop: 2, shape: 'full', radius: lane * 0.36 };
-    return { stop: 3, shape: 'full', radius: usual * (0.75 + 0.35 * chance(seed * 3)) };
+  const scale = Math.min(width * 0.36, height * 0.3);
+  const yaw = 0.92;
+  const tilt = 0.34;
+  const place = (x: number, y: number, z: number): [number, number] => {
+    const across = x * Math.cos(yaw) + z * Math.sin(yaw);
+    const deep = -x * Math.sin(yaw) + z * Math.cos(yaw);
+    const up = y * Math.cos(tilt) - deep * Math.sin(tilt);
+    const far = y * Math.sin(tilt) + deep * Math.cos(tilt);
+    const near = 4.6 / (4.6 + far);
+    return [width / 2 + (across + 0.14) * scale * near, height / 2 - (up + 0.1) * scale * near];
   };
+  const cave = (angle: number, x: number) => 1.32 + 0.12 * bumps(angle + x * 0.25, 5, 2, 5) + 0.07 * Math.sin(x * 2.3 + angle * 3) + 0.05 * Math.sin(x * 5.1 - angle * 5);
+  const steps = 72;
+  const slices = 46;
+  const long = 1.15;
+  const round = 8;
   return (time) => {
-    const field = dots(pen);
-    const hits = sieves.map(() => Array<number>(lanes).fill(0));
-    pen.lineWidth = Math.max(1.2, usual * 0.4);
-    for (let l = 0; l < lanes; l++) {
-      const clock = time + 40 + chance(l * 5.7) * every;
-      const newest = Math.floor(clock / every);
-      for (let n = newest; n > newest - 16; n--) {
-        const seed = l * 91.3 + (n % 997) * 7.7;
-        const { stop, shape, radius } = kindOf(seed);
-        const age = clock - n * every - chance(seed * 1.9) * every * 0.5;
-        let y = age * speed - radius;
-        let x = (l + 0.5) * lane;
-        // They come in disorder, and leave in line.
-        x += (chance(seed * 2.3) - 0.5) * lane * 2.2 * (1 - ease(y / (sieves[0]! * 0.92)));
-        let light = 0.45 + 0.55 * clamp((y - sieves[2]!) / 40);
-        let shown = 1;
-        if (stop < 3) {
-          const rest = sieves[stop]! - radius - lane * 0.06;
-          if (y > rest) {
-            const late = (y - rest) / speed;
-            hits[stop]![l] = Math.max(hits[stop]![l]!, Math.exp(-late * 3));
-            y = rest - Math.abs(Math.sin(late * 9)) * lane * 0.22 * Math.exp(-late * 5);
-            if (stop === 0) shown = 1 - ease((late - 0.5) / 0.6);
-            else x += Math.max(0, late - 0.55) ** 1.6 * speed * 0.9;
-            light = stop === 0 ? 0.4 : 1;
-          }
-        }
-        if (y > height + radius || x > width + radius || shown <= 0 || y < -radius) continue;
-        if (shape === 'full') field.add(x, y, radius, light);
-        else {
-          pen.globalAlpha = shown;
-          pen.fillStyle = pen.strokeStyle = ink(light);
-          if (shape === 'square') pen.fillRect(x - radius, y - radius, radius * 2, radius * 2);
-          else {
-            pen.beginPath();
-            pen.arc(x, y, radius * 0.85, 0, TAU);
-            pen.stroke();
-          }
-          pen.globalAlpha = 1;
-        }
-      }
+    const turn = Math.floor(time / round);
+    const at = (time % round) / round;
+    const middle = mix(2.2, -2.2, at);
+    const odd = turn % 2 === 0;
+    const seed = turn * 13 + 4;
+    const object = (angle: number, u: number) => {
+      const body = 0.55 * Math.sqrt(Math.max(0, 1 - u * u)) * (1 + 0.17 * bumps(angle + u * 0.8, seed, 2, 4) + 0.06 * Math.sin(u * 9 + angle * 2));
+      const growth = odd ? 0.62 * bell((u - 0.1) / 0.26) * bell((((angle - 1.1 + Math.PI * 3) % TAU) - Math.PI) / 0.42) : 0;
+      return { far: body + growth, over: growth };
+    };
+    // The walls answer to a pulse that runs through the cave.
+    const pulse = mix(-3.4, 3.4, (time * 0.32) % 1);
+    for (let i = -13; i <= 13; i++) {
+      const x = i * 0.2;
+      const lit = 0.3 + 0.6 * bell((x - pulse) / 0.3);
+      const edge = 1 - (Math.abs(i) / 14) ** 2;
+      const loop = Array.from({ length: steps }, (_, s): [number, number] => {
+        const angle = (s / steps) * TAU;
+        const far = cave(angle, x);
+        return place(x, Math.sin(angle) * far, Math.cos(angle) * far);
+      });
+      line(pen, loop, cyan(lit * edge), 0.9, true);
     }
-    // Each sieve is a band of small dots with a hole in every lane. The first two are wide, and the last one is narrow.
-    sieves.forEach((y, s) => {
-      const hole = lane * [0.41, 0.4, 0.24][s]!;
-      const beads = 11;
-      for (let i = 0; i < lanes * beads; i++) {
-        const x = ((i + 0.5) / beads) * lane;
-        const l = Math.floor(x / lane);
-        const hit = hits[s]![l]!;
-        const open = Math.abs(x - (l + 0.5) * lane) < hole;
-        // Only the first one closes. The others stop what doesn't fit.
-        const size = open ? (s ? 0 : ease(hit * 2.5)) : 1 + hit * 0.3;
-        for (let row = 0; row < 4; row++) field.add(x, y + row * lane * 0.092, lane * 0.038 * size, 0.6 + hit * 0.4);
+    // The object: only a shadow until the light has cut it.
+    for (let i = 0; i <= slices; i++) {
+      const u = (i / slices) * 2 - 1;
+      const x = middle + u * long;
+      if (Math.abs(x) > 2.1) continue;
+      const known = x < 0;
+      const light = known ? 0.4 + 0.6 * Math.exp(x * 2.4) : 0.16;
+      const plain: [number, number][] = [];
+      for (let s = 0; s <= steps; s++) {
+        const angle = (s / steps) * TAU;
+        const { far, over } = object(angle, u);
+        const point = place(x, Math.sin(angle) * far, Math.cos(angle) * far);
+        plain.push(point);
+        if (known && over > 0.07 && s) line(pen, [plain[s - 1]!, point], amber((0.45 + light) * (1 - (Math.abs(x) / 2.1) ** 4)), 1.8);
       }
+      line(pen, plain, cyan(light * (1 - (Math.abs(x) / 2.1) ** 4)), known ? 1.1 : 0.8);
+    }
+    // The sheet of light, from a lamp in the roof down to whatever it touches.
+    const wall = Array.from({ length: steps }, (_, s): [number, number] => {
+      const angle = (s / steps) * TAU;
+      const far = cave(angle, 0);
+      return place(0, Math.sin(angle) * far, Math.cos(angle) * far);
     });
-    field.paint();
+    line(pen, wall, cyan(0.9), 1.5, true);
+    const lamp = place(0, cave(Math.PI / 2, 0), 0);
+    const cut = -middle / long;
+    const hits = Math.abs(cut) < 1;
+    for (let s = 0; s < 40; s++) {
+      const angle = Math.PI + (s / 39) * Math.PI;
+      const over = Math.sin((s / 39) * Math.PI);
+      let end = place(0, Math.sin(angle) * cave(angle, 0), Math.cos(angle) * cave(angle, 0));
+      let flagged = false;
+      if (hits) {
+        // The upper side of the object is in the way of the middle rays.
+        const top = Math.PI - (s / 39) * Math.PI;
+        const { far, over: more } = object(top, cut);
+        if (over > 0.25) end = place(0, Math.sin(top) * far, Math.cos(top) * far);
+        flagged = more > 0.07;
+      }
+      line(pen, [lamp, end], flagged ? amber(0.75) : cyan(0.24 + 0.2 * chance(s + Math.floor(time * 20))), 0.9);
+    }
+    if (hits) {
+      const touch = Array.from({ length: steps }, (_, s): [number, number] => {
+        const angle = (s / steps) * TAU;
+        const { far } = object(angle, cut);
+        return place(0, Math.sin(angle) * far, Math.cos(angle) * far);
+      });
+      line(pen, touch, 'rgba(225,250,255,1)', 2.2, true);
+    }
   };
 };
 
 /**
- * Memory. A trunk that grows a ring for each thing the contract recorded, thicker for bigger amounts. Each ring
- * takes its shape from the one before and adds its own hash. Old rings move inwards, but they never change.
+ * Memory. A cut trunk. Each thing the contract recorded grows a ring under the bark, wider for a bigger amount.
+ * Rings already there never change their shape.
  */
 const memory: Pattern = (pen, width, height, { recorded }) => {
   const most = Math.max(...recorded.map(({ amount }) => amount));
-  const waves = 7;
-  type Ring = { shape: { size: number; turn: number }[]; amount: number };
-  const rings: Ring[] = [];
-  const ringAt = (n: number) => {
-    while (rings.length <= n) {
-      const { hash, amount } = recorded[rings.length % recorded.length]!;
-      const before = rings.at(-1)?.shape;
-      const shape = Array.from({ length: waves }, (_, w) => {
-        const byte = (i: number) => parseInt(hash.slice(2 + i * 2, 4 + i * 2), 16) / 255;
-        const own = { a: (byte(w * 2) - 0.5) * (0.055 / (1 + w * 0.35)), b: (byte(w * 2 + 1) - 0.5) * (0.055 / (1 + w * 0.35)) };
-        const old = before?.[w] ?? { size: 0, turn: 0 };
-        const a = old.size * Math.cos(old.turn) * 0.86 + own.a;
-        const b = old.size * Math.sin(old.turn) * 0.86 + own.b;
-        return { size: Math.hypot(a, b), turn: Math.atan2(b, a) };
-      });
-      rings.push({ shape, amount });
-    }
-    return rings[n]!;
+  const thick = recorded.map(({ amount }) => 0.55 + 0.9 * Math.sqrt(amount / most));
+  const full = Math.min(width * 0.41, height * 0.44);
+  const flat = 0.66;
+  const middle = { x: width / 2, y: height * 0.41 };
+  const steps = 200;
+  const kept = 34; // how thick the trunk is, in rings
+  const each = 2.2;
+  const cracks = [
+    { at: 0.62, from: 0.16, wide: 0.075 },
+    { at: 2.5, from: 0.55, wide: 0.03 },
+    { at: 4.2, from: 0.66, wide: 0.024 },
+    { at: 5.4, from: 0.5, wide: 0.02 },
+  ];
+  /** Trees aren't round, and the oldest part is never in the middle. */
+  const outline = (angle: number) => 0.075 * bumps(angle, 21, 2, 4) + 0.022 * bumps(angle, 41, 9, 5);
+  const spot = (angle: number, far: number, own = 0, bent = outline(angle)): [number, number] => {
+    const shape = 1 + far * bent + own;
+    const x = Math.cos(angle) * far * shape - 0.17 * (1 - far);
+    const y = Math.sin(angle) * far * shape + 0.1 * (1 - far);
+    return [middle.x + x * full, middle.y + y * full * flat];
   };
-  const full = Math.min(width, height) * 0.47;
-  const kept = 30;
-  const each = 1.5; // seconds for one ring
+  const split = (angle: number, far: number) =>
+    cracks.some(({ at, from, wide }) => {
+      const apart = Math.abs(((angle - at - 0.05 * Math.sin(far * 14) + Math.PI * 3) % TAU) - Math.PI);
+      return far > from && apart < (wide * (far - from)) / (1 - from) / Math.max(far, 0.2);
+    });
+  // What doesn't change from one picture to the next is worked out once.
+  const around = Array.from({ length: steps + 1 }, (_, s) => (s / steps) * TAU - 1.2);
+  const bent = around.map(outline);
+  const owns = recorded.map((_, which) => around.map((angle) => 0.006 * bumps(angle, which * 11 + 60, 6, 3)));
   return (time) => {
-    const field = dots(pen);
-    const grown = time / each + kept;
+    const grown = time / each + 200;
     const newest = Math.floor(grown);
-    const part = ease((grown - newest) / 0.8);
-    for (let n = newest; n > newest - kept - 8 && n >= 0; n--) {
-      const { shape, amount } = ringAt(n % (recorded.length * 40));
-      const age = newest - n + part;
-      const base = full * 0.945 ** (age - 1);
-      if (base < full * 0.045) break;
-      const weight = Math.sqrt(amount / most);
-      const beads = Math.max(12, Math.round((base * TAU) / (full * 0.03)));
+    const part = ease((grown - newest) / 0.75);
+    let out = 1;
+    for (let n = newest; out > 0.012; n--) {
+      const which = n % recorded.length;
+      const size = thick[which]! / kept;
+      const far = out;
+      const fresh = n === newest ? 1 : Math.exp(-(newest - n - 1 + part) / 1.1);
       const drawn = n === newest ? part : 1;
-      for (let i = 0; i < beads * drawn; i++) {
-        const angle = (i / beads) * TAU - Math.PI / 2;
-        const bend = shape.reduce((sum, { size, turn }, w) => sum + size * Math.cos(angle * (w + 1) + turn), 0);
-        const far = Math.min(base, full) * (1 + bend);
-        const tip = n === newest ? Math.exp(-(beads * drawn - i) / 9) : 0;
-        field.add(
-          width / 2 + Math.cos(angle) * far,
-          height / 2 + Math.sin(angle) * far,
-          full * (0.0045 + 0.011 * weight) * (0.4 + 0.6 * (base / full)) + tip * 1.6,
-          0.12 + 0.35 * weight + 0.6 * Math.exp(-age / 1.6) + tip,
-        );
+      // One dark edge for the winter, and thinner grain for the summer before it.
+      for (const [back, light, wide] of [[0, 0.72, 1.5], [0.34, 0.2, 0.7], [0.66, 0.13, 0.7]] as const) {
+        const at = far - size * back;
+        if (at < 0.012) continue;
+        const color = back === 0 && fresh > 0.25 ? amber(0.35 + 0.65 * fresh) : cyan(light * (0.55 + 0.45 * at) * (0.8 + 0.4 * chance(which)));
+        pen.beginPath();
+        let lifted = true;
+        for (let s = 0; s <= steps * drawn; s++) {
+          const angle = around[s]!;
+          if (split(angle, at)) {
+            lifted = true;
+            continue;
+          }
+          const [x, y] = spot(angle, at, owns[which]![s]!, bent[s]!);
+          if (lifted) pen.moveTo(x, y);
+          else pen.lineTo(x, y);
+          lifted = false;
+        }
+        pen.strokeStyle = color;
+        pen.lineWidth = wide * (0.6 + 0.6 * at) + (back === 0 ? fresh * 0.9 : 0);
+        pen.stroke();
       }
+      out -= n === newest ? size * part : size;
     }
-    field.add(width / 2, height / 2, full * 0.018, 0.5);
-    field.paint();
+    // The grain that runs from the heart to the bark, only in places.
+    for (let i = 0; i < 80; i++) {
+      const angle = chance(i * 3.3) * TAU;
+      const from = 0.2 + 0.6 * chance(i * 5.1);
+      if (!split(angle, from)) line(pen, [spot(angle, from), spot(angle + 0.01, from + 0.06 + 0.12 * chance(i))], cyan(0.16), 0.7);
+    }
+    // The bark around the cut, and down the side of the trunk.
+    for (const [far, light] of [[1.035, 0.7], [1.07, 0.5]] as const) {
+      line(pen, Array.from({ length: 260 }, (_, s) => {
+        const angle = (s / 260) * TAU;
+        return spot(angle, far, 0.02 * (chance(s * 1.7 + far) - 0.5) + 0.012 * bumps(angle, 77, 23, 4));
+      }), cyan(light), 1.3, true);
+    }
+    const down = height * 0.34;
+    for (let i = 0; i < 90; i++) {
+      const angle = ((i + 0.6 * chance(i)) / 90) * Math.PI;
+      const [x, y] = spot(angle, 1.07);
+      const from = chance(i * 2.2) * 0.35;
+      const to = Math.min(1, from + 0.3 + 0.75 * chance(i * 7.9));
+      const points = Array.from({ length: 12 }, (_, k): [number, number] => {
+        const n = mix(from, to, k / 11);
+        return [x + full * 0.02 * bumps(n * 6, Math.floor(i / 3) * 5, 1, 3) + (x - middle.x) * 0.06 * n * n, y + n * down];
+      });
+      const light = pen.createLinearGradient(0, y, 0, y + down);
+      light.addColorStop(0, cyan(0.4 + 0.5 * chance(i * 4.4)));
+      light.addColorStop(1, cyan(0));
+      pen.beginPath();
+      points.forEach(([a, b], k) => (k ? pen.lineTo(a, b) : pen.moveTo(a, b)));
+      pen.strokeStyle = light;
+      pen.lineWidth = 0.8 + 1.2 * chance(i * 6.1);
+      pen.stroke();
+    }
   };
 };
 
 /**
- * Wallet. The key never leaves. Two walls close it in: the server and the contract. Requests crowd outside and are
- * turned back. One at a time, a good one passes the first wall, the second one opens, and a coin goes out.
+ * Wallet. An echo radar. A request reaches the wallet in the middle as a wave, the wallet takes it in, and only then
+ * sends its own wave, with the money, to someone else. The trace below shows both: what came in and what went out.
  */
 const wallet: Pattern = (pen, width, height) => {
-  const unit = Math.min(width, height) / 100;
-  const middle = { x: width / 2, y: height / 2 };
-  /** How far a wall is from the middle in one direction. */
-  const wall = (half: number, tall: number) => (angle: number) =>
-    unit * (Math.abs(Math.cos(angle) / half) ** 5 + Math.abs(Math.sin(angle) / tall) ** 5) ** (-1 / 5);
-  const outer = wall(41, 36);
-  const inner = wall(30, 25);
-  const beads = (far: (angle: number) => number, apart: number) => {
-    const places: number[] = [];
-    let since = apart;
-    for (let i = 0; i < 2400; i++) {
-      const angle = (i / 2400) * TAU;
-      const next = angle + TAU / 2400;
-      if (since >= apart) {
-        places.push(angle);
-        since -= apart;
-      }
-      since += Math.hypot(Math.cos(angle) * far(angle) - Math.cos(next) * far(next), Math.sin(angle) * far(angle) - Math.sin(next) * far(next));
+  const wide = Math.min(width * 0.43, height * 0.39);
+  const middle = { x: width / 2, y: height * 0.43 };
+  const round = 7.5;
+  const lands = 2.3;
+  const sends = 3.3;
+  const arrives = 5.4;
+  const point = (angle: number, far: number) => ({ x: middle.x + Math.cos(angle) * far * wide, y: middle.y + Math.sin(angle) * far * wide });
+  const arcs = (from: { x: number; y: number }, towards: number, far: number, open: number, color: (light: number) => string, light: number) => {
+    for (let i = 0; i < 6; i++) {
+      const radius = far - i * wide * 0.055;
+      if (radius < 3) continue;
+      pen.beginPath();
+      pen.arc(from.x, from.y, radius, towards - open, towards + open);
+      pen.strokeStyle = color(light * (1 - i / 6.5));
+      pen.lineWidth = 2.2 - i * 0.25;
+      pen.stroke();
     }
-    return places;
   };
-  const walls = [
-    { far: outer, places: beads(outer, unit * 2.5), light: 0.55 },
-    { far: inner, places: beads(inner, unit * 2.5), light: 0.8 },
-  ];
-  const isKey = (x: number, y: number) =>
-    (Math.hypot(x + 11, y) < 8.4 && Math.hypot(x + 11, y) > 3.6) ||
-    (x > -4 && x < 19 && Math.abs(y) < 1.9) ||
-    (((x > 10 && x < 13.4) || (x > 15.6 && x < 19)) && y > 0 && y < 7);
-  const key: { x: number; y: number }[] = [];
-  const coins: { x: number; y: number }[] = [];
-  for (let x = -20; x <= 20; x += 1.35) for (let y = -10; y <= 10; y += 1.35) if (isKey(x, y)) key.push({ x, y });
-  for (let row = -6; row <= 6; row++) {
-    for (let i = -8; i <= 8; i++) {
-      const [x, y] = [(i + (row & 1 ? 0.5 : 0)) * 3.5, row * 3.4];
-      const clear = Math.max(0, Math.abs(x) - 21) + Math.max(0, Math.abs(y - 0.5) - 10);
-      if (clear > 0.5 && Math.hypot(x, y) * unit < inner(Math.atan2(y, x)) - 2.6 * unit) coins.push({ x, y });
-    }
-  }
-  const crowd = Math.round((width * height) / 330);
-  const reach = Math.hypot(width, height) / 2;
-  const round = 5;
   return (time) => {
-    const field = dots(pen);
     const turn = Math.floor(time / round);
-    const at = (time % round) / round;
-    // It comes in on one side and the coin leaves on the other.
-    const wayIn = Math.PI + (chance(turn + 1) - 0.5) * 0.9;
-    const wayOut = (chance(turn + 9) - 0.5) * 0.9;
-    const put = (angle: number, far: number, radius: number, light: number) =>
-      field.add(middle.x + Math.cos(angle) * far, middle.y + Math.sin(angle) * far, radius, light);
-    const near = (angle: number, way: number) => Math.exp(-(((((angle - way + Math.PI * 3) % TAU) - Math.PI) / 0.085) ** 2));
-    const during = (from: number, to: number) => ease((at - from) / 0.06) * (1 - ease((at - to) / 0.06));
-    const opens = [
-      { in: during(0.2, 0.32), out: during(0.72, 0.84) },
-      { in: 0, out: during(0.56, 0.68) },
-    ];
-    const turning = during(0.42, 0.66);
+    const at = time % round;
+    const wayIn = Math.PI + 0.2 + chance(turn * 1.7) * 1.1;
+    const wayOut = 0.2 + chance(turn * 2.9 + 5) * 1.1;
+    const from = point(wayIn, 0.86);
+    const to = point(wayOut, 0.86);
 
-    walls.forEach(({ far, places, light }, w) => {
-      for (const angle of places) {
-        const gate = near(angle, wayIn) * opens[w]!.in + near(angle, wayOut) * opens[w]!.out;
-        put(angle, far(angle), unit * 0.78 * (1 - gate), light + 0.4 * (w ? turning : 0));
-      }
-    });
-    for (const { x, y } of coins) field.add(middle.x + x * unit, middle.y + y * unit, unit * 1.15, 0.12);
-    for (const { x, y } of key) field.add(middle.x + x * unit, middle.y + y * unit, unit * (0.62 + 0.14 * turning), 0.7 + 0.3 * turning);
-
-    for (let i = 0; i < crowd; i++) {
-      const angle = chance(i * 5.3) * TAU + 0.1 * Math.sin(time * 0.2 + i * 2);
-      const edge = outer(angle) + unit * 2.6;
-      const home = chance(i + 0.3) ** 1.6 * (reach - unit * 30);
-      const depth = Math.abs(home + (10 + 26 * chance(i * 1.7)) * Math.sin(time * (0.4 + 0.5 * chance(i * 2.9)) + i));
-      const touch = Math.exp(-depth / 6);
-      put(angle, edge + depth, 1.1 + 1.1 * chance(i * 7.7) + touch * 0.8, 0.05 + 0.2 * chance(i * 9.1) + touch * 0.4);
+    // The dial.
+    for (let r = 1; r <= 4; r++) {
+      pen.beginPath();
+      pen.arc(middle.x, middle.y, (wide * r) / 4, 0, TAU);
+      pen.strokeStyle = cyan(r === 4 ? 0.75 : 0.32);
+      pen.lineWidth = 1;
+      pen.stroke();
     }
-    const waits = inner(wayIn) + unit * 4.6;
-    if (at < 0.6) put(wayIn, mix(outer(wayIn) + unit * 24, waits, ease(at / 0.36)), unit * 1.7 * (1 - ease((at - 0.52) / 0.08)), 1);
-    if (at > 0.54) put(wayOut, mix(inner(wayOut) - unit * 5, reach + unit * 6, ease((at - 0.54) / 0.46) ** 1.2), unit * 1.9, 1);
-    field.paint();
+    for (let i = 0; i < 72; i++) {
+      const [a, b] = [point((i / 72) * TAU, 1), point((i / 72) * TAU, i % 6 ? 1.03 : 1.07)];
+      line(pen, [[a.x, a.y], [b.x, b.y]], cyan(0.7), 1);
+    }
+    // The hand, with the light it leaves behind, and what it finds.
+    const hand = (time * 0.9) % TAU;
+    for (let i = 0; i < 44; i++) {
+      const angle = hand - i * 0.02;
+      pen.beginPath();
+      pen.moveTo(middle.x, middle.y);
+      pen.arc(middle.x, middle.y, wide, angle - 0.021, angle);
+      pen.fillStyle = cyan(0.26 * (1 - i / 44) ** 2);
+      pen.fill();
+    }
+    for (let i = 0; i < 150; i++) {
+      const angle = chance(i * 3.7) * TAU;
+      const spot = point(angle, 0.22 + 0.76 * Math.sqrt(chance(i * 1.3)) * (1 - 0.15 * chance(i)));
+      const since = (hand - angle + TAU * 2) % TAU;
+      const size = 1 + 1.6 * chance(i * 8.8);
+      pen.fillStyle = cyan(0.12 + 0.88 * Math.exp(-since * 1.1));
+      pen.fillRect(spot.x - size, spot.y - size / 2, size * 2, size);
+    }
+
+    // In, and out again.
+    const gap = wide * 0.86;
+    if (at < lands + 0.9) arcs(from, wayIn + Math.PI, (at / lands) * gap, 0.3, cyan, 1 - ease((at - lands) / 0.9));
+    if (at > sends) arcs(middle, wayOut, ((at - sends) / (arrives - sends)) * gap, 0.34, amber, 1 - ease((at - arrives) / 0.8));
+    const mark = ({ x, y }: { x: number; y: number }, color: (light: number) => string, light: number, size: number) => {
+      pen.beginPath();
+      pen.arc(x, y, size, 0, TAU);
+      pen.fillStyle = color(light);
+      pen.fill();
+    };
+    mark(from, cyan, 1 - ease((at - 3) / 1.5), 4.5);
+    mark(to, amber, 0.12 + ease((at - arrives) / 0.2) * (1 - ease((at - 7) / 0.5)), 4.5 + 9 * bell((at - arrives - 0.25) / 0.3));
+    // The wallet itself fills up with the request, and turns amber when it answers.
+    const holds = ease((at - lands + 0.2) / 0.7) * (1 - ease((at - sends - 0.2) / 1.2));
+    const answers = at > sends - 0.3 ? 1 - ease((at - arrives) / 1) : 0;
+    for (let i = 0; i < 7; i++) {
+      const far = wide * (0.025 + i * 0.022);
+      pen.beginPath();
+      pen.arc(middle.x, middle.y, far, 0, TAU);
+      const lit = 0.5 + 0.5 * holds * bell((i - 6 + ((time * 9) % 9)) / 2);
+      pen.strokeStyle = answers > 0.05 ? amber(0.35 + 0.6 * answers) : cyan(lit);
+      pen.lineWidth = 1.5;
+      pen.stroke();
+    }
+
+    // The trace.
+    const base = height * 0.92;
+    const left = width / 2 - wide;
+    const now = at / round;
+    const signal = (n: number) => bell((n - lands / round) / 0.022) * Math.sin(n * 420) * 0.85 + bell((n - arrives / round) / 0.034) * Math.sin(n * 300) * 1.1 + (chance(n * 91 + turn) - 0.5) * 0.09;
+    for (const [start, end, color] of [[0, sends / round, cyan], [sends / round, 1, amber]] as const) {
+      const points: [number, number][] = [];
+      for (let n = start; n <= Math.min(end, now); n += 0.0025) points.push([left + n * wide * 2, base - signal(n) * height * 0.05]);
+      if (points.length > 1) line(pen, points, color(0.9), 1.4);
+    }
+    line(pen, [[left, base], [left + wide * 2, base]], cyan(0.16), 1);
   };
 };
 
 /**
- * Reporter. Invoices go by in a line. One is held, and word of it goes to two places: the portal and the email.
- * The answer comes back from the portal only, and then the line moves on.
+ * Reporter. A yellow flag goes up, and then what follows from it, one label after the other.
  */
 const reporter: Pattern = (pen, width, height) => {
-  const unit = Math.min(width, height) / 100;
-  const line = height / 2 + unit * 32;
-  const held = { x: width / 2, y: line };
-  const place = { portal: { x: width / 2 - unit * 25, y: height / 2 - unit * 24 }, email: { x: width / 2 + unit * 25, y: height / 2 - unit * 24 } };
-  const grid = (test: (x: number, y: number) => number) => {
-    const found: { x: number; y: number; light: number }[] = [];
-    for (let y = -13; y <= 13; y += 1.5) for (let x = -18; x <= 18; x += 1.5) {
-      const light = test(x, y);
-      if (light) found.push({ x, y, light });
+  const wide = Math.min(width * 0.7, height * 0.86);
+  const tall = wide * 0.52;
+  const left = width / 2 - wide / 2;
+  const top = height / 2 - tall * 1.02;
+  const scale = 2;
+  const flag = document.createElement('canvas');
+  flag.width = wide * scale;
+  flag.height = tall * scale;
+  const cloth = flag.getContext('2d')!;
+  const follows = ['Invoice held', 'Staff notified', 'Waiting for approval'];
+  const round = 10;
+  const sew = () => {
+    const [w, h] = [flag.width, flag.height];
+    const band = h * 0.17;
+    cloth.globalCompositeOperation = 'source-over';
+    cloth.fillStyle = 'rgb(255,190,30)';
+    cloth.fillRect(0, 0, w, h);
+    cloth.globalCompositeOperation = 'destination-out';
+    for (const y of [0, h - band]) {
+      for (let x = -band; x < w + band; x += band * 1.5) {
+        cloth.beginPath();
+        cloth.moveTo(x, y + band);
+        cloth.lineTo(x + band, y);
+        cloth.lineTo(x + band * 1.75, y);
+        cloth.lineTo(x + band * 0.75, y + band);
+        cloth.fill();
+      }
+      cloth.fillRect(0, y ? y - h * 0.03 : band, w, h * 0.03);
     }
-    return found;
+    cloth.textAlign = 'center';
+    cloth.textBaseline = 'middle';
+    cloth.font = '100px Michroma, sans-serif';
+    cloth.font = `${(100 * w * 0.8) / cloth.measureText('ALERT').width}px Michroma, sans-serif`;
+    cloth.fillText('ALERT', w / 2, h * 0.52);
+    cloth.lineWidth = h * 0.028;
+    cloth.strokeText('ALERT', w / 2, h * 0.52);
   };
-  const frame = (x: number, y: number) => Math.abs(x) > 17 || Math.abs(y) > 11.4;
-  const inside = (y: number) => Math.abs(y) <= 13;
-  const pictures = {
-    // A window with a bar on top and three rows. The last one is the held invoice.
-    portal: grid((x, y) => (frame(x, y) && inside(y) ? 0.75 : y < -8 ? 0.5 : Math.abs(x) < 13 && [-4, 0.5, 5].includes(y) ? (y === 5 ? 2 : 0.3) : 0)),
-    // An envelope with its flap.
-    email: grid((x, y) => (frame(x, y) ? 0.75 : Math.abs(y - (3 - Math.abs(x) * 0.88)) < 1.1 && y < 4 ? 0.75 : 0)),
-  };
-  const strands = 7;
-  const path = (to: { x: number; y: number }, n: number, side: number) => {
-    // The strands leave together, spread out and meet again.
-    const start = { x: held.x, y: held.y - unit * 5 };
-    const end = { x: to.x, y: to.y + unit * 15 };
-    const bow = ((side - (strands - 1) / 2) / strands) * unit * 17 * Math.sin(Math.PI * n);
-    const s = ease(n);
-    return { x: mix(start.x, end.x, s) + bow, y: mix(start.y, end.y, n) };
-  };
-  const round = 9;
-  const gap = unit * 15;
+  sew();
   return (time) => {
-    const field = dots(pen);
+    if (Math.floor(time * 2) !== Math.floor((time - 0.034) * 2)) sew(); // the typeface may arrive late
     const at = time % round;
-    const move = ease((at - 7.3) / 1.5);
-    const stopped = ease(at / 0.6) * (1 - move);
-    const answered = ease((at - 6.6) / 0.5);
-
-    for (let i = -Math.ceil(width / gap); i <= Math.ceil(width / gap); i++) {
-      const x = held.x + (i + move) * gap;
-      const own = i === 0;
-      const beat = own && stopped ? 0.5 + 0.5 * Math.sin(at * 7) : 0;
-      field.add(x, line, unit * (own ? 1.7 + 1.5 * stopped + 0.5 * beat * (1 - answered) : 1.7), own ? 1 : i > 0 ? 0.6 : 0.15);
+    const up = ease(at / 0.9) * (1 - ease((at - 9.2) / 0.7));
+    const blink = at < 2.6 ? 0.62 + 0.38 * Math.sign(Math.sin(at * 11)) : 0.94;
+    const strips = Math.ceil(wide / 2);
+    const shown = strips * up;
+    for (let i = 0; i < shown; i++) {
+      const n = i / strips;
+      const wave = Math.sin(n * 7 - time * 3.1) * 0.055 * n ** 0.6 + Math.sin(n * 13 - time * 4.3) * 0.016 * n;
+      const slope = Math.cos(n * 7 - time * 3.1);
+      const size = tall * (1 + 0.05 * slope * n);
+      pen.globalAlpha = blink * (0.68 + 0.32 * slope * Math.min(1, n * 4));
+      pen.drawImage(flag, n * flag.width, 0, 2 * scale + 1, flag.height, left + i * 2, top + wave * wide + (tall - size) / 2, 2.4, size);
     }
-    for (let x = gap / 8; x < width; x += gap / 4) field.add(x, line + unit * 6, unit * 0.35, 0.2);
+    pen.globalAlpha = 1;
+    line(pen, [[left - 7, top - tall * 0.12], [left - 7, height]], cyan(0.75), 2.4);
 
-    for (const [name, to] of Object.entries(place) as ['portal' | 'email', { x: number; y: number }][]) {
-      const told = ease((at - 3) / 0.9) * (1 - ease((at - 8.2) / 0.7));
-      for (const { x, y, light } of pictures[name]) {
-        const own = light > 1;
-        const press = own ? 0.6 * Math.exp(-(((at - 5.2) / 0.3) ** 2)) : 0;
-        const shine = own ? mix(0.3, 1, told) : light * mix(0.3, 1, told);
-        field.add(to.x + x * unit, to.y + y * unit, unit * (0.5 + (own ? 0.18 : 0.12) * told + press), shine);
+    const size = Math.max(11, wide * 0.05);
+    pen.font = `${size}px Michroma, sans-serif`;
+    pen.textAlign = 'left';
+    pen.textBaseline = 'middle';
+    follows.forEach((text, i) => {
+      const since = at - 2.6 - i * 1.5;
+      if (since < 0) return;
+      const gone = 1 - ease((at - 9.2) / 0.6);
+      const y = top + tall * 1.36 + i * size * 2.75;
+      const run = ease(since / 0.45);
+      line(pen, [[left - 7, y], [left - 7 + run * size * 2.2, y]], cyan(0.75 * gone), 1.6);
+      if (since < 0.4) return;
+      const x = left + size * 2.2;
+      const wideText = pen.measureText(text).width;
+      // The news itself stays lit as a label. The rest is written next to it.
+      const label = i === 1;
+      const flash = since < 0.62;
+      if (label || flash) {
+        pen.fillStyle = label ? amber(0.95 * gone) : cyan(0.8 * gone);
+        pen.fillRect(x - size * 0.7, y - size * 0.95, wideText + size * 1.4, size * 1.9);
+        pen.globalCompositeOperation = 'destination-out';
+        pen.fillStyle = '#000';
+      } else pen.fillStyle = cyan((i === 2 ? 0.65 + 0.35 * Math.sin(time * 5) : 0.95) * gone);
+      pen.fillText(text, x, y + size * 0.04);
+      if (label) {
+        // Dark on light needs more weight than light on dark.
+        pen.lineWidth = size * 0.09;
+        pen.strokeStyle = '#000';
+        pen.strokeText(text, x, y + size * 0.04);
       }
-      for (let side = 0; side < strands; side++) {
-        for (let i = 0; i < 26; i++) {
-          const n = i / 25;
-          const { x, y } = path(to, n, side);
-          const front = (at - 0.8) / 2.3;
-          const word = Math.exp(-(((n - front - 0.03 * Math.sin(side * 2.1)) / 0.1) ** 2)) * (at > 0.6 ? 1 : 0);
-          // Only the middle strand of the portal carries the answer.
-          const back = name === 'portal' ? Math.exp(-(((1 - n - (at - 5.4) / 1.2) / 0.09) ** 2)) * (side === (strands - 1) / 2 ? 1 : 0.25) : 0;
-          field.add(x, y, unit * (0.3 + 0.55 * word + 1.1 * back), 0.08 + word * 0.8 + back);
-        }
-      }
-    }
-    field.paint();
+      pen.globalCompositeOperation = 'source-over';
+    });
   };
 };
 
 const patterns: Record<string, Pattern> = { reader, judge, memory, wallet, reporter };
 /** The moment to show where nothing should move. */
-const STILL: Record<string, number> = { reader: 7.4, judge: 0, memory: 1.2, wallet: 2.3, reporter: 4.6 };
+const STILL: Record<string, number> = { reader: 7, judge: 4.6, memory: 1.2, wallet: 4.7, reporter: 7.6 };
+/** How long the light stays on each screen. */
+const FADE: Record<string, number> = { reader: 0.72, judge: 0.62, memory: 0.5, wallet: 0.82, reporter: 0.6 };
 
 class ModulePattern extends HTMLElement {
   #stop?: () => void;
@@ -417,28 +515,37 @@ class ModulePattern extends HTMLElement {
     const name = this.dataset.name!;
     const facts = JSON.parse(this.closest<HTMLElement>('[data-facts]')!.dataset.facts!) as Facts;
     const canvas = this.querySelector('canvas')!;
-    const pen = canvas.getContext('2d')!;
+    const scene = document.createElement('canvas');
+    const pen = scene.getContext('2d')!;
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const scale = Math.min(devicePixelRatio, 2);
+    const screen: Screen | undefined = tube(canvas, scene, scale, FADE[name]!);
+    const plain = screen ? undefined : canvas.getContext('2d');
     let draw: Draw | undefined;
     let clock = STILL[name]!;
     let before = 0;
     let frame = 0;
 
     const paint = () => {
-      pen.clearRect(0, 0, canvas.width, canvas.height);
+      pen.clearRect(0, 0, scene.width, scene.height);
       draw?.(clock);
+      if (screen) screen.show(clock);
+      else {
+        plain?.clearRect(0, 0, canvas.width, canvas.height);
+        plain?.drawImage(scene, 0, 0);
+      }
     };
     const sized = new ResizeObserver(() => {
       const { width, height } = this.getBoundingClientRect();
       if (!width || !height) return;
-      const scale = Math.min(devicePixelRatio, 2);
-      canvas.width = width * scale;
-      canvas.height = height * scale;
+      canvas.width = scene.width = width * scale;
+      canvas.height = scene.height = height * scale;
       pen.setTransform(scale, 0, 0, scale, 0, 0);
+      screen?.resize();
       draw = patterns[name]!(pen, width, height, facts);
       paint();
     });
-    sized.observe(this);
+    document.fonts.load('16px Michroma').finally(() => sized.observe(this));
 
     const move = (now: number) => {
       frame = requestAnimationFrame(move);
@@ -460,6 +567,7 @@ class ModulePattern extends HTMLElement {
       cancelAnimationFrame(frame);
       sized.disconnect();
       seen.disconnect();
+      screen?.drop();
     };
   }
 

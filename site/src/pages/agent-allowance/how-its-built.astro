@@ -20,9 +20,8 @@ const note = published.find(({ folder }) => folder === 'agent-allowance')!;
   <Heading note={note} />
   <main>
     <div class="text intro">
-      <p>The contract is an allowance. It lets an AI agent pay suppliers, but only the ones I approved and only up to a daily limit.</p>
-      <p>Only the owner can choose the agent, approve suppliers and take the money out. The agent registers debts and pays them, as long as they’re under a threshold. Above it, the owner has to do it.</p>
-      <p>The money always goes to the address the owner approved, and every step leaves an event on the chain.</p>
+      <p>The contract acts as an allowance. It lets an AI agent pay suppliers, but only the ones whitelisted and only up to a daily budget.</p>
+      <p>The money always goes to the address the owner approved, and every step leaves an event on the chain to be audited.</p>
     </div>
     <section class="rules wide" aria-label="The contract">
       {
@@ -41,10 +40,10 @@ const note = published.find(({ folder }) => folder === 'agent-allowance')!;
     </wave-field>
     <section class="agent" aria-label="The agent" data-facts={JSON.stringify(facts)}>
       <div class="text intro">
-        <p>The agent handles the accounts payable, but it never touches the money by itself.</p>
-        <p>I didn’t want rules that can be overwritten or bypassed, so they aren’t in a prompt. They’re in a harness around the agent. The key is kept on an MCP server that only has the methods the agent is allowed to use. The agent calls the server, and the server talks to the contract.</p>
-        <p>The contract’s history works as the audit trail. Every invoice needs its supplier’s signature, new suppliers get flagged, and when a price goes up more than 30% I get an alert on the portal and in my email, so I can approve it myself.</p>
-        <p>This is how I would build each module, more an idea than an agent running live.</p>
+        <p>The agent handles the accounts payable, but it never touches any money.</p>
+        <p>I didn’t want rules that can be overwritten or bypassed, so they aren’t in a prompt. They’re in a harness around the agent. The key is kept on an MCP server that only has the methods the agent is allowed to use.</p>
+        <p>The contract’s history works as the audit trail. Every invoice needs its supplier’s signature, new suppliers get flagged, and when a price goes up more than ~30% I get an alert so I can approve it myself.</p>
+        <p>This is how I would build each module.</p>
       </div>
       {
         modules.map(({ name, rule, lines }) => (
