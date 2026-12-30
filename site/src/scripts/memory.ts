@@ -1,20 +1,6 @@
 /** The picture beside the agent's memory. The glow comes from screen.ts. */
-import { tube, type Screen } from './screen';
-
-const TAU = Math.PI * 2;
-const clamp = (n: number) => Math.min(1, Math.max(0, n));
-const cyan = (light: number) => `rgba(120,222,235,${clamp(light)})`;
-const amber = (light: number) => `rgba(255,176,32,${clamp(light)})`;
-const dot = (pen: CanvasRenderingContext2D, x: number, y: number, radius: number, color: string) => {
-  pen.beginPath();
-  pen.arc(x, y, radius, 0, TAU);
-  pen.fillStyle = color;
-  pen.fill();
-};
-const square = (pen: CanvasRenderingContext2D, x: number, y: number, half: number, color: string) => {
-  pen.fillStyle = color;
-  pen.fillRect(x - half, y - half, half * 2, half * 2);
-};
+import { amber, cyan, dot, play, square } from './drawing';
+import { tube } from './screen';
 
 /**
  * Nine memory banks. Each keeps the hash of something the contract recorded, one square for each bit. They
@@ -57,10 +43,6 @@ function banksOn(pen: CanvasRenderingContext2D, width: number, height: number, r
   };
 }
 
-/** The moment to show where nothing should move, and how long the light stays on the screen. */
-const STILL = 7.2;
-const FADE = 0.4;
-
 class MemoryBanks extends HTMLElement {
   #stop?: () => void;
 
@@ -69,56 +51,30 @@ class MemoryBanks extends HTMLElement {
     const canvas = this.querySelector('canvas')!;
     const scene = document.createElement('canvas');
     const pen = scene.getContext('2d')!;
-    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const scale = Math.min(devicePixelRatio, 2);
-    const screen: Screen | undefined = tube(canvas, scene, scale, FADE);
+    const screen = tube(canvas, scene, scale, 0.4);
     const plain = screen ? undefined : canvas.getContext('2d');
     let draw: ((time: number) => void) | undefined;
-    let clock = STILL;
-    let before = 0;
-    let frame = 0;
 
-    const paint = () => {
-      pen.clearRect(0, 0, scene.width, scene.height);
-      draw?.(clock);
-      if (screen) screen.show(clock);
-      else {
+    const stop = play(this, {
+      still: 7.2,
+      sized(width, height) {
+        canvas.width = scene.width = width * scale;
+        canvas.height = scene.height = height * scale;
+        pen.setTransform(scale, 0, 0, scale, 0, 0);
+        screen?.resize();
+        draw = banksOn(pen, width, height, recorded);
+      },
+      paint(time) {
+        pen.clearRect(0, 0, scene.width, scene.height);
+        draw?.(time);
+        if (screen) return screen.show(time);
         plain?.clearRect(0, 0, canvas.width, canvas.height);
         plain?.drawImage(scene, 0, 0);
-      }
-    };
-    const sized = new ResizeObserver(() => {
-      const { width, height } = this.getBoundingClientRect();
-      if (!width || !height) return;
-      canvas.width = scene.width = width * scale;
-      canvas.height = scene.height = height * scale;
-      pen.setTransform(scale, 0, 0, scale, 0, 0);
-      screen?.resize();
-      draw = banksOn(pen, width, height, recorded);
-      paint();
+      },
     });
-    sized.observe(this);
-
-    const move = (now: number) => {
-      frame = requestAnimationFrame(move);
-      // 30 pictures a second are enough, and leave the page free.
-      if (now - before < 30) return;
-      clock += Math.min(0.1, (now - before) / 1000);
-      before = now;
-      paint();
-    };
-    // It only moves while it can be seen.
-    const seen = new IntersectionObserver((entries) => {
-      cancelAnimationFrame(frame);
-      if (still || !entries.at(-1)!.isIntersecting) return;
-      before = performance.now();
-      frame = requestAnimationFrame(move);
-    });
-    seen.observe(this);
     this.#stop = () => {
-      cancelAnimationFrame(frame);
-      sized.disconnect();
-      seen.disconnect();
+      stop();
       screen?.drop();
     };
   }

@@ -47,17 +47,40 @@ const note = published.find(({ folder }) => folder === 'agent-allowance')!;
         <p>The contract’s history works as the audit trail. Every invoice needs its supplier’s signature, new suppliers get flagged, and when a price goes up more than ~30% I get an alert so I can approve it myself.</p>
         <p>This is how I would build each module.</p>
       </div>
-      <div class="rules wide">
+      <figure class="diagram">
+        <figcaption class="wide">Every invoice goes through the same checks, in the same order. What isn’t normal comes to me.</figcaption>
+        <dot-diagram data-name="way" role="img" aria-label="The wallet server checks that the supplier signed the invoice, that they are approved and that the invoice wasn’t handled before. If not, it’s refused. Then it checks that the supplier was paid before, that the amount is within 30% of the usual, and that it’s small enough to register. The contract checks the budget and the pay limit. What fails there waits for the owner. The rest is paid."><canvas></canvas></dot-diagram>
+        <ul class="wide">
+          <li class="owner">Waits for the owner, with an alert</li>
+          <li class="refused">Refused, and nothing moves</li>
+          <li>Paid to the address the owner approved</li>
+        </ul>
+      </figure>
+      <div class="rules">
         {
-          modules.map(({ name, rule, lines }) => (
-            <div class="rule">
-              <div>
-                <p><strong>{name}.</strong> {rule}</p>
-                {name === 'Memory' && <memory-banks data-recorded={JSON.stringify(recorded)} aria-hidden="true"><canvas></canvas></memory-banks>}
-              </div>
-              <pre tabindex="0"><code>{lines.map(({ text, key }) => [key ? <b>{text}</b> : text, '\n'])}</code></pre>
-            </div>
-          ))
+          modules.map(({ name, rule, lines }) => {
+            const title = <p><strong>{name}.</strong> {rule}</p>;
+            const code = <pre tabindex="0"><code>{lines.map(({ text, key }) => [key ? <b>{text}</b> : text, '\n'])}</code></pre>;
+            if (name === 'Memory') {
+              return (
+                <div class="rule wide">
+                  <memory-banks data-recorded={JSON.stringify(recorded)} aria-hidden="true"><canvas></canvas></memory-banks>
+                  <div>{title}{code}</div>
+                </div>
+              );
+            }
+            return (
+              <>
+                <div class="rule wide">{title}{code}</div>
+                {name === 'Wallet' && (
+                  <figure class="diagram">
+                    <figcaption class="wide">Claude never holds the key. It sits in the server, and the contract still checks what the server signs.</figcaption>
+                    <dot-diagram data-name="key" role="img" aria-label="The money is inside the contract, and the wallet server is around it, with the key. Claude can ask the server for register_debt and pay_debt. It has no way to ask for withdraw, for a signature or for the key. The owner goes straight to the contract with their own wallet."><canvas></canvas></dot-diagram>
+                  </figure>
+                )}
+              </>
+            );
+          })
         }
       </div>
     </section>
@@ -65,6 +88,7 @@ const note = published.find(({ folder }) => folder === 'agent-allowance')!;
 </Base>
 
 <script>
+  import '../../scripts/diagrams';
   import '../../scripts/memory';
   import '../../scripts/waves';
 
