@@ -1,13 +1,15 @@
 ---
 import { modules, rules } from '../../allowance/contract';
 import { drops, now } from '../../allowance/drops';
-import { facts } from '../../allowance/facts';
+import { EVENTS } from '../../allowance/sample';
 import AqusLabel from '../../components/AqusLabel.astro';
 import Heading from '../../components/Heading.astro';
 import Base from '../../layouts/Base.astro';
 import { published } from '../../notes';
 import { subjects } from '../../subjects';
 
+/** The hashes the contract recorded, for the picture of the memory. */
+const recorded = EVENTS.filter(({ name }) => name === 'DebtRegistered').map(({ invoiceHash }) => invoiceHash);
 const note = published.find(({ folder }) => folder === 'agent-allowance')!;
 ---
 
@@ -38,30 +40,32 @@ const note = published.find(({ folder }) => folder === 'agent-allowance')!;
       <iframe class="dashboard" src="/agent-allowance/dashboard/" title="The dashboard, with sample data" loading="lazy"></iframe>
       <AqusLabel />
     </wave-field>
-    <section class="agent" aria-label="The agent" data-facts={JSON.stringify(facts)}>
+    <section class="agent" aria-label="The agent">
       <div class="text intro">
         <p>The agent handles the accounts payable, but it never touches any money.</p>
         <p>I didn’t want rules that can be overwritten or bypassed, so they aren’t in a prompt. They’re in a harness around the agent. The key is kept on an MCP server that only has the methods the agent is allowed to use.</p>
         <p>The contract’s history works as the audit trail. Every invoice needs its supplier’s signature, new suppliers get flagged, and when a price goes up more than ~30% I get an alert so I can approve it myself.</p>
         <p>This is how I would build each module.</p>
       </div>
-      {
-        modules.map(({ name, rule, lines }) => (
-          <div class="module">
-            <module-pattern data-name={name.toLowerCase()} aria-hidden="true"><canvas></canvas></module-pattern>
-            <div>
-              <p><strong>{name}.</strong> {rule}</p>
+      <div class="rules wide">
+        {
+          modules.map(({ name, rule, lines }) => (
+            <div class="rule">
+              <div>
+                <p><strong>{name}.</strong> {rule}</p>
+                {name === 'Memory' && <memory-banks data-recorded={JSON.stringify(recorded)} aria-hidden="true"><canvas></canvas></memory-banks>}
+              </div>
               <pre tabindex="0"><code>{lines.map(({ text, key }) => [key ? <b>{text}</b> : text, '\n'])}</code></pre>
             </div>
-          </div>
-        ))
-      }
+          ))
+        }
+      </div>
     </section>
   </main>
 </Base>
 
 <script>
-  import '../../scripts/patterns';
+  import '../../scripts/memory';
   import '../../scripts/waves';
 
   /** The dashboard is as tall as what it shows, so only the page scrolls. */
