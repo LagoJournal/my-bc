@@ -4,8 +4,9 @@ import { defineConfig } from 'astro/config';
 
 export default defineConfig({
   integrations: [react()],
-  // Not Astro's usual `_astro`: Vercel tells browsers to keep anything asked for there for a year, even a "not found"
-  // during an update, and that leaves the site broken for whoever got it. Here they check with the server first.
+  // Vercel tells browsers to keep these files for a year, even a "not found" during an update, which leaves the site
+  // broken for whoever got it. vercel.json makes them check first. The folder isn't Astro's usual `_astro` so that
+  // browsers already holding a bad answer ask again.
   build: { assets: 'assets' },
   // The notes live one folder up, next to each project.
   vite: { server: { fs: { allow: ['..'] } } },
