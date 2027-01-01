@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { hashOf, readDay, showUsdc, spentAt } from './day.ts';
+import { hashOf, momentsOf, readDay, showUsdc, spentAt } from './day.ts';
 import type { ContractEvent } from './events.ts';
 import { EVENTS, INVOICES, LIMITS } from './sample.ts';
 
@@ -33,6 +33,14 @@ test("the owner's payment closes the invoice and leaves the agent's budget alone
   const day = readDay(INVOICES, [...EVENTS, paid], LIMITS);
   assert.equal(day.rows[5].status, 'paid by owner');
   assert.equal(day.spent, 820_150_000n);
+});
+
+test('the moments of the day stay in order when the owner pays a refused invoice', () => {
+  const chairs = INVOICES[5];
+  const paid: ContractEvent = { name: 'DebtPaid', by: 'owner', at: 876, amount: chairs.amount, invoiceHash: hashOf(chairs) };
+  const [before, after] = [EVENTS, [...EVENTS, paid]].map((events) => momentsOf(readDay(INVOICES, events, LIMITS).rows));
+  assert.deepEqual(before.map(({ row }) => row.invoice.number), after.map(({ row }) => row.invoice.number));
+  assert.deepEqual([before[5].at, before[5].refusal, after[5].row.status], [685, 'over budget', 'paid by owner']);
 });
 
 test('the agent only pays next what still fits in the budget', () => {
