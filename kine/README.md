@@ -6,7 +6,7 @@ Placeholder. This is the opening, about rethinking the solutions to everyday pro
 
 Placeholder. A paragraph for the annoyance: what writing reports looked like before Kine, for whom, and how much of the day it took.
 
-One sentence of the note goes here, set large in purple. Placeholder. A paragraph carries on after it, about why the usual ways around the problem weren't enough.
+One sentence of the note goes here, set large in the blue of the sky. Placeholder. A paragraph carries on after it, about why the usual ways around the problem weren't enough.
 
 Placeholder. A paragraph for the idea behind Kine, and how it was integrated into the way a professional already works.
 

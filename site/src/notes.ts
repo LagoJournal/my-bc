@@ -15,7 +15,7 @@ export interface Note {
   topic: string;
   /** Title in two weights: regular, then bold. */
   title: [regular: string, bold: string];
-  ornament: 'holes' | 'panes' | 'houses' | 'spine';
+  ornament: 'holes' | 'panes' | 'houses' | 'fewer';
   /** Decides the icon in the browser tab. */
   subject: Subject;
 }
@@ -62,9 +62,9 @@ export const notes: (PublishedNote | NoteInProgress)[] = [
     topic: 'Everyday problems and AI',
     title: ['Rethinking everyday problems', 'with AI'],
     written: 'January 2027',
-    accent: '#6a45b8',
-    band: { background: '#b394f0', text: '#1a0f33', hole: '#1a0f33' },
-    ornament: 'spine',
+    accent: '#2f6297',
+    band: { background: '#7ba4cf', text: '#1d120e', hole: '#3a251d' },
+    ornament: 'fewer',
     subject: 'AI',
     header: {
       photo: column,
@@ -74,8 +74,8 @@ export const notes: (PublishedNote | NoteInProgress)[] = [
       otherSide: columnViolet,
     },
     large: {
-      sentence: 'One sentence of the note goes here, set large in purple.',
-      bold: 'set large in purple',
+      sentence: 'One sentence of the note goes here, set large in the blue of the sky.',
+      bold: 'set large in the blue of the sky',
     },
     build: {
       name: ['', 'Kine'],
