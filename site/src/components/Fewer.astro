@@ -1,0 +1,33 @@
+---
+/**
+ * Openings, "how much": four small holes become one, again and again. The same amount is cut out all along, in fewer
+ * and bigger pieces, as when a problem of many small steps is thought again from the start.
+ */
+const height = 96;
+/** How many columns of each size there are before they join. The last size goes on to the edge of the page. */
+const sizes = [
+  { cell: 12, columns: 8 },
+  { cell: 24, columns: 4 },
+  { cell: 48, columns: 2 },
+];
+let left = 0;
+const holes = sizes.flatMap(({ cell, columns }) => {
+  const from = left;
+  left += cell * columns;
+  return Array.from({ length: columns * (height / cell) }, (_, n) => ({
+    x: from + (Math.floor((n * cell) / height) + 0.5) * cell,
+    y: ((n % (height / cell)) + 0.5) * cell,
+    r: cell * 0.4,
+  }));
+});
+---
+
+<svg class="ornament" aria-hidden="true" width="100%" height={height} fill="var(--hole)">
+  <defs>
+    <pattern id="one" x={left} width={height} height={height} patternUnits="userSpaceOnUse">
+      <circle cx={height / 2} cy={height / 2} r={height * 0.4} />
+    </pattern>
+  </defs>
+  {holes.map(({ x, y, r }) => <circle cx={x} cy={y} r={r} />)}
+  <rect x={left} width="100%" height={height} fill="url(#one)"></rect>
+</svg>

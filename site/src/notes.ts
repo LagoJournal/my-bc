@@ -1,5 +1,7 @@
 import type { ImageMetadata, MarkdownInstance } from 'astro';
+import columnViolet from './assets/kine/column-violet.jpg';
 import clock from './assets/photos/clock-reflection.jpg';
+import column from './assets/photos/column.jpg';
 import warehouse from './assets/photos/warehouse.jpg';
 import type { Subject } from './subjects';
 
@@ -13,7 +15,7 @@ export interface Note {
   topic: string;
   /** Title in two weights: regular, then bold. */
   title: [regular: string, bold: string];
-  ornament: 'holes' | 'panes' | 'houses';
+  ornament: 'holes' | 'panes' | 'houses' | 'fewer';
   /** Decides the icon in the browser tab. */
   subject: Subject;
 }
@@ -25,11 +27,26 @@ export interface PublishedNote extends Note {
   accent: string;
   /** Its colours on the home. Without them, the band is lamp yellow with black text. */
   band?: { background: string; text: string; hole: string };
-  header: { photo: ImageMetadata; alt: string; position: string };
+  header: {
+    photo: ImageMetadata;
+    alt: string;
+    position: string;
+    /** The photo is too bright for white text. */
+    bright?: boolean;
+    /** The photo for the other side, made by hand. Without one, it's the photo's negative. */
+    otherSide?: ImageMetadata;
+  };
   /** A sentence from the note, set large where it stands, and the words in bold. */
   large?: { sentence: string; bold: string };
   /** Its other side: the page that shows how it's built, and the code. */
-  build?: { name: [regular: string, bold: string]; page: string; code: string };
+  build?: {
+    /** In two weights. A name of one word is only bold. */
+    name: [regular: string, bold: string];
+    page: string;
+    code: string;
+    /** The picture on the strip that leads there. */
+    scene: 'warehouse' | 'column';
+  };
 }
 
 export interface NoteInProgress extends Note {
@@ -38,6 +55,35 @@ export interface NoteInProgress extends Note {
 }
 
 export const notes: (PublishedNote | NoteInProgress)[] = [
+  // A draft: the title and the text in ../kine/README.md are placeholders until Agustín writes them.
+  {
+    status: 'published',
+    folder: 'kine',
+    topic: 'Everyday problems and AI',
+    title: ['Rethinking everyday problems', 'with AI'],
+    written: 'January 2027',
+    accent: '#2f6297',
+    band: { background: '#7ba4cf', text: '#1d120e', hole: '#3a251d' },
+    ornament: 'fewer',
+    subject: 'AI',
+    header: {
+      photo: column,
+      alt: 'A concrete column seen from below against a blue sky',
+      position: '50% 60%',
+      bright: true,
+      otherSide: columnViolet,
+    },
+    large: {
+      sentence: 'One sentence of the note goes here, set large in the blue of the sky.',
+      bold: 'set large in the blue of the sky',
+    },
+    build: {
+      name: ['', 'Kine'],
+      page: '/kine/how-its-built/',
+      code: 'https://github.com/LagoJournal/Kine',
+      scene: 'column',
+    },
+  },
   {
     status: 'published',
     folder: 'agent-allowance',
@@ -61,6 +107,7 @@ export const notes: (PublishedNote | NoteInProgress)[] = [
       name: ['Agent', 'allowance'],
       page: '/agent-allowance/how-its-built/',
       code: 'https://github.com/LagoJournal/my-bc/tree/main/agent-allowance',
+      scene: 'warehouse',
     },
   },
   {

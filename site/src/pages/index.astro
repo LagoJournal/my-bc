@@ -1,6 +1,7 @@
 ---
 import lamps from '../assets/photos/lamps.jpg';
 import Arrow from '../components/Arrow.astro';
+import Fewer from '../components/Fewer.astro';
 import Holes from '../components/Holes.astro';
 import Houses from '../components/Houses.astro';
 import Logo from '../components/Logo.astro';
@@ -13,7 +14,9 @@ import Base from '../layouts/Base.astro';
 import { notes, published, readNote } from '../notes';
 
 const latest = published[0];
-const ornaments = { holes: Holes, panes: Panes, houses: Houses };
+const ornaments = { holes: Holes, panes: Panes, houses: Houses, fewer: Fewer };
+/** The picture between two notes, from the top down. */
+const between = ['print', 'tunnel'] as const;
 const openings = new Map(
   await Promise.all(published.map(async (note) => [note.folder, (await readNote(note)).opening] as const)),
 );
@@ -105,7 +108,7 @@ const openings = new Map(
           );
           return (
             <>
-              {index === 1 && <Sleeve scene="tunnel" />}
+              {index > 0 && between[index - 1] && <Sleeve scene={between[index - 1]!} />}
               {band}
               {note.status === 'published' && note.build && <Project build={note.build} />}
             </>

@@ -5,15 +5,22 @@
  */
 import poolPhone from '../assets/pool/still-phone.webp';
 import pool from '../assets/pool/still.webp';
+import printPhone from '../assets/print/still-phone.webp';
+import print from '../assets/print/still.webp';
 import tunnelPhone from '../assets/tunnel/still-phone.webp';
 import tunnel from '../assets/tunnel/still.webp';
 
 interface Props {
-  scene: 'tunnel' | 'pool';
+  scene: 'print' | 'tunnel' | 'pool';
 }
 
 const { scene } = Astro.props;
 const { wide, phone, alt } = {
+  print: {
+    wide: print,
+    phone: printPhone,
+    alt: "Agustín's Mii in a balaclava with sunglasses over it, very close, printed in yellow and green dots with two worn patches of brown.",
+  },
   tunnel: {
     wide: tunnel,
     phone: tunnelPhone,
@@ -36,7 +43,7 @@ const { wide, phone, alt } = {
 </div>
 
 <script>
-  const scenes = { tunnel: () => import('../scripts/tunnel'), pool: () => import('../scripts/pool') };
+  const scenes = { print: () => import('../scripts/print'), tunnel: () => import('../scripts/tunnel'), pool: () => import('../scripts/pool') };
   let leave: (() => void)[] = [];
 
   /** Starts the live picture when it is near. Returns how to stop it. */
