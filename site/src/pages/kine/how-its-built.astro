@@ -1,0 +1,105 @@
+---
+/** The other side of the Kine note. Its text is a placeholder until Agustín writes it. */
+import portalPhone from '../../assets/kine/portal-phone.webp';
+import portal from '../../assets/kine/portal.webp';
+import Heading from '../../components/Heading.astro';
+import { rules } from '../../kine/rules';
+import Base from '../../layouts/Base.astro';
+import { published } from '../../notes';
+import { subjects } from '../../subjects';
+
+const note = published.find(({ folder }) => folder === 'kine')!;
+const solutions = [
+  {
+    graph: 'told',
+    title: 'Tell it once.',
+    text: 'Notes come dictated, shortened and out of order. Kine puts each thing in its place. When something is missing it asks, and never makes it up.',
+    labels: ['What was said', 'The report'],
+    alt: 'Loose dots on the left settle into three even lines on the right. Part of the second line is still empty, in yellow: missing, so it asks.',
+  },
+  {
+    graph: 'drive',
+    title: 'The data stays with the professional.',
+    text: 'Every record lives in their own Google Drive. Kine opens the patient it needs, adds the new report and leaves. The rest stays as it was.',
+    labels: ['Their Drive, one line per patient'],
+    alt: 'Thirteen dim lines of files, one for each patient. A light stops on one of them and a new report appears at its end, in yellow.',
+  },
+  {
+    graph: 'style',
+    title: 'It learns how they write.',
+    text: 'Kine reads a few reports they already wrote and lays them on top of each other. What repeats shows up bright, and becomes a rule they can edit.',
+    labels: ['Six of their reports', 'All six together'],
+    alt: 'Six small reports made of dots, and a larger one with the six on top of each other. The lines they share are the brightest.',
+  },
+  {
+    graph: 'versions',
+    title: 'Nothing gets lost.',
+    text: 'Every time Kine learns something, it saves a new version on top of the last one. The newest counts, and the older ones are still there to go back to.',
+    labels: [],
+    alt: 'Five versions of a file, each in front of the one before it and one line longer. The new line is yellow.',
+  },
+];
+---
+
+<Base
+  title="How it’s built: Kine | Lago journal"
+  description="Kine writes kinesiology reports from what the professional says. The problems behind that, how each one is solved, and the code."
+  tone="violet"
+  icon={subjects[note.subject]}
+>
+  <Heading note={note} />
+  <main>
+    <div class="text intro">
+      <p>Every session ends the same way: <strong>with a report to write.</strong></p>
+      <p>Kine writes it. The professional tells it what happened, and it gives back the report in their own format. These are the problems behind that, and how each one is solved.</p>
+    </div>
+    {
+      solutions.map(({ graph, title, text, labels, alt }) => (
+        <section class="solution wide">
+          <h2>{title}</h2>
+          <p>{text}</p>
+          <figure>
+            {labels.length > 0 && <figcaption class="label">{labels.map((label) => <span>{label}</span>)}</figcaption>}
+            <film-graph data-name={graph} role="img" aria-label={alt}><canvas /></film-graph>
+          </figure>
+        </section>
+      ))
+    }
+    <div class="portal">
+      <film-graph data-name="film" aria-hidden="true"><canvas></canvas></film-graph>
+      <picture>
+        <source media="(max-width: 760px)" srcset={portalPhone.src} width={portalPhone.width} height={portalPhone.height} />
+        <img src={portal.src} width={portal.width} height={portal.height} loading="lazy" alt="Kine’s portal open on a made-up patient, Juan Pérez: how he is doing, why he came, his latest measures and his reports in Drive." />
+      </picture>
+    </div>
+    <section aria-label="The code">
+      <div class="solution under wide">
+        <h2>Under the skin, <strong>it’s mostly instructions.</strong></h2>
+        <p>Kine has no server. Claude does the writing by following a skill, Drive keeps the files, and the portal is a static page that reads them.</p>
+        <figure>
+          <film-graph data-name="path" role="img" aria-label="The path of a report: the session is told in a chat, the rules are read from Drive, the report is confirmed and becomes a PDF, the record is saved as a new version, and the portal reads the newest."><canvas></canvas></film-graph>
+        </figure>
+      </div>
+      <div class="rules wide">
+        {
+          rules.map(({ name, rule, file, lines }) => (
+            <div class="solution">
+              <div>
+                <h2>{name}.</h2>
+                <p>{rule}</p>
+              </div>
+              <div>
+                <span class="label">{file}</span>
+                <pre tabindex="0"><code>{lines.map(({ text, key }) => [key ? <b>{text}</b> : text, '\n'])}</code></pre>
+              </div>
+            </div>
+          ))
+        }
+      </div>
+    </section>
+  </main>
+</Base>
+
+<script>
+  import '../../scripts/film-graphs';
+</script>

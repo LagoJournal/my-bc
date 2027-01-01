@@ -1,11 +1,14 @@
 ---
 /**
  * The way from a note to the project behind it. The whole strip is the link.
- * Agustín's Mii is a black shape in front of the warehouse's round window, burnt out to light. When the reader
- * points at the strip, the Mii swings the wrench and the window turns like a gear.
+ * Agustín's Mii is a black shape in front of something from the note's photo, burnt out to light. When the reader
+ * points at the strip, the Mii swings its tool: a wrench at the warehouse's round window, which turns like a gear, or a
+ * reflex hammer at the column, which has become a spine.
  */
+import spine from '../assets/kine/spine.webp';
+import hammer from '../assets/kine/mii.webp';
 import grain from '../assets/project/grain.png';
-import mii from '../assets/project/mii.webp';
+import wrench from '../assets/project/mii.webp';
 import round from '../assets/project/window.webp';
 import type { PublishedNote } from '../notes';
 import Arrow from './Arrow.astro';
@@ -15,11 +18,12 @@ interface Props {
 }
 
 const { build } = Astro.props;
+const { behind, mii } = { warehouse: { behind: round, mii: wrench }, column: { behind: spine, mii: hammer } }[build.scene];
 ---
 
-<a class="project wide" href={build.page} style={`--grain: url(${grain.src})`}>
+<a class={`project project-${build.scene} wide`} href={build.page} style={`--grain: url(${grain.src})`}>
   <span class="project-scene" aria-hidden="true">
-    <span class="project-window"><img src={round.src} width={round.width} height={round.height} loading="lazy" alt="" /></span>
+    <span class="project-window"><img src={behind.src} width={behind.width} height={behind.height} loading="lazy" alt="" /></span>
     <span class="project-mii"><img src={mii.src} width={mii.width} height={mii.height} loading="lazy" alt="" /></span>
   </span>
   <span class="label">Project</span>

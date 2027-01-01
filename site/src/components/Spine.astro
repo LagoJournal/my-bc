@@ -1,0 +1,30 @@
+---
+/** A spine lying down, cut out of the note's band in dots. Each vertebra is wide at its ends and bigger than the last, until full size. */
+const step = 8;
+const apart = 104;
+const height = 96;
+const growing = 5;
+
+const vertebra = (size: number) =>
+  Array.from({ length: 11 * 11 }, (_, n) => ({ a: (n % 11) - 5, b: Math.floor(n / 11) - 5 }))
+    .filter(({ a, b }) => Math.abs(b) <= 3.4 + 0.07 * a * a)
+    .map(({ a, b }) => ({
+      x: +(apart / 2 + a * step).toFixed(1),
+      y: height / 2 + b * step,
+      r: +((1.1 + 2.5 * Math.max(Math.abs(a) / 5, Math.abs(b) / 5) ** 2) * size).toFixed(2),
+    }));
+---
+
+<svg class="ornament" aria-hidden="true" width="100%" height={height} fill="var(--hole)">
+  <defs>
+    <pattern id="vertebra" width={apart} height={height} patternUnits="userSpaceOnUse">
+      {vertebra(1).map(({ x, y, r }) => <circle cx={x} cy={y} r={r} />)}
+    </pattern>
+  </defs>
+  {
+    Array.from({ length: growing }, (_, i) =>
+      vertebra((i + 1) / (growing + 1)).map(({ x, y, r }) => <circle cx={x + i * apart} cy={y} r={r} />),
+    )
+  }
+  <rect x={growing * apart} width="100%" height={height} fill="url(#vertebra)"></rect>
+</svg>
