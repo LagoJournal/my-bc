@@ -9,6 +9,7 @@ import { isPaid, readDay, showUsdc, type Row } from './day.ts';
 import type { ContractEvent } from './events.ts';
 import { InvoiceRow } from './InvoiceRow.tsx';
 import { EVENTS, INVOICES, LIMITS, NOW } from './sample.ts';
+import { Moments } from './Moments.tsx';
 import { Grid, Hours } from './Track.tsx';
 
 const VIEWS = {
@@ -28,6 +29,12 @@ export function Dashboard() {
   const unpaid = rows.filter((row) => !isPaid(row.status));
   const owed = unpaid.reduce((sum, row) => sum + row.invoice.amount, 0n);
 
+  function pay({ invoice: { amount }, events: own }: Row) {
+    setEvents([...events, { name: 'DebtPaid', by: 'owner', at: NOW, amount, invoiceHash: own[0].invoiceHash }]);
+    // The note around the dashboard answers with a wave.
+    parent.postMessage({ paid: Number(amount) }, location.origin);
+  }
+
   return (
     <main>
       <h1 className="unseen">Accounts payable</h1>
@@ -42,6 +49,8 @@ export function Dashboard() {
           onChange={(value) => setView(value as View)}
         />
       </header>
+
+      <Moments rows={rows} steps={steps} onPay={pay} />
 
       <div className="day">
         <Grid />
@@ -63,13 +72,7 @@ export function Dashboard() {
               row={row}
               open={open === row.invoice.number}
               onToggle={() => setOpen(open === row.invoice.number ? undefined : row.invoice.number)}
-              onPay={() => {
-                const { amount } = row.invoice;
-                const { invoiceHash } = row.events[0];
-                setEvents([...events, { name: 'DebtPaid', by: 'owner', at: NOW, amount, invoiceHash }]);
-                // The note around the dashboard answers with a wave.
-                parent.postMessage({ paid: Number(amount) }, location.origin);
-              }}
+              onPay={() => pay(row)}
             />
           ))}
         </ol>

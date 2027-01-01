@@ -5,7 +5,7 @@ import { showTime } from './day.ts';
 import type { ContractEvent } from './events.ts';
 import { CLOSES, NOW, OPENS } from './sample.ts';
 
-const percent = (at: number) => ((at - OPENS) / (CLOSES - OPENS)) * 100;
+export const percent = (at: number) => ((at - OPENS) / (CLOSES - OPENS)) * 100;
 /** Where a moment falls on the axis. */
 export const x = (at: number): CSSProperties => ({ left: `${percent(at)}%` });
 export const across = (from: number, to: number): CSSProperties => ({ left: `${percent(from)}%`, width: `${percent(to) - percent(from)}%` });

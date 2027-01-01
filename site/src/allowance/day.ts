@@ -48,6 +48,22 @@ export function readDay(invoices: Invoice[], events: ContractEvent[], limits: Li
   return { rows, steps, spent };
 }
 
+/** When something was decided about an invoice: it was paid or refused, or else only registered. */
+export interface Moment {
+  at: number;
+  row: Row;
+  refusal?: string;
+}
+/** The invoices in the order of their moments. Paying a refused one later doesn't move it. */
+export const momentsOf = (rows: Row[]): Moment[] =>
+  rows
+    .filter((row) => row.events.length > 0)
+    .map((row) => {
+      const event = row.events.find((event) => event.name !== 'DebtRegistered') ?? row.events[0];
+      return { at: event.at, row, refusal: event.name === 'PaymentRefused' ? event.reason : undefined };
+    })
+    .sort((a, b) => a.at - b.at);
+
 /** What the agent had spent by then. */
 export const spentAt = (steps: Step[], at: number) => steps.findLast((step) => step.at <= at)?.spent ?? 0n;
 
