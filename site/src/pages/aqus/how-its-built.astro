@@ -1,0 +1,130 @@
+---
+/** The other side of the Aqus note. Its text is a placeholder until Agustín writes it. */
+import { Action, Colours, Frame, Round, States, Target, Waiting } from '../../aqus/Pieces';
+import { rules } from '../../aqus/rules';
+import Heading from '../../components/Heading.astro';
+import Base from '../../layouts/Base.astro';
+import { published } from '../../notes';
+import { subjects } from '../../subjects';
+
+const note = published.find(({ folder }) => folder === 'aqus')!;
+---
+
+<Base
+  title="How it’s built: Aqus | Lago journal"
+  description="Aqus is one design language for every project: the shape, the colour, the rules an AI has to follow, and the code."
+  tone="solar"
+  icon={subjects[note.subject]}
+>
+  <Heading note={note} />
+  <main>
+    <div class="text intro">
+      <p>Aqus is one language <strong>for everything I build.</strong></p>
+      <p>I wanted to stop repeating the same design work in every project, without my projects losing me. So I wrote my rules down, turned them into pieces, and gave both to the AI that builds with me.</p>
+    </div>
+
+    <section class="solution wide">
+      <h2>Many projects, one hand.</h2>
+      <p>Every project has its own grain: its own people, its own problems, its own colour. The shape that runs through them is the same, and it’s mine.</p>
+      <figure>
+        <dot-print data-name="projects" role="img" aria-label="Five panels, one for each project, each printed in its own size and angle of dots. One liquid shape runs through all of them without a break."><canvas></canvas></dot-print>
+      </figure>
+    </section>
+
+    <section class="solution wide">
+      <h2>Nothing round is a perfect circle.</h2>
+      <p>It’s a drop, and it never stops moving. Knobs, dots, faces and loaders all share that one shape, so you can tell it’s mine before reading a word.</p>
+      <figure class="with-pieces">
+        <dot-print data-name="large" role="img" aria-label="A large drop, a little off from a circle, printed in white and dark blue dots."><canvas></canvas></dot-print>
+        <div class="round"><Round client:visible /></div>
+      </figure>
+    </section>
+
+    <section class="solution wide">
+      <h2>I choose one colour. The rest follows.</h2>
+      <p>Each project picks a single accent. The other eight colours are worked out from it, with one formula, so what sits on top can always be read.</p>
+      <figure class="colours"><Colours /></figure>
+    </section>
+
+    <section class="wide laws" aria-label="The rules">
+      <div class="under">
+        <h2>Taste is hard to explain. <strong>Rules aren’t.</strong></h2>
+        <p>These are the ones the AI has to follow on every screen.</p>
+      </div>
+      <div>
+        <figure class="with-pieces">
+          <dot-print data-name="action" aria-hidden="true"><canvas></canvas></dot-print>
+          <div class="middle"><Action client:visible /></div>
+        </figure>
+        <h2>One main action.</h2>
+        <p>If two things look equally important, one of them is wrong. Everything else steps back.</p>
+      </div>
+      <div>
+        <figure class="with-pieces">
+          <dot-print data-name="target" role="img" aria-label="A round button of 38 pixels inside a wider ring: the 44 pixels you can touch."><canvas></canvas></dot-print>
+          <div class="middle" style="left: 38%"><Target client:visible /></div>
+        </figure>
+        <h2>Easy to hit.</h2>
+        <p>What you touch is at least 44 pixels, even when the drawing is smaller.</p>
+      </div>
+      <div>
+        <figure>
+          <dot-print data-name="groups" role="img" aria-label="Sixty three loose dots, and the same ones in nine groups of seven."><canvas></canvas></dot-print>
+        </figure>
+        <h2>Small groups.</h2>
+        <p>Nobody holds sixty things in their head. They come in groups of five to nine.</p>
+      </div>
+      <div>
+        <figure class="with-pieces">
+          <dot-print data-name="answer" role="img" aria-label="Three bars that end before the line of 400 milliseconds: a press takes 100, a movement 240 and a new page 380. What takes longer gets a drop that turns."><canvas></canvas></dot-print>
+          <div class="middle" style="left: 84.5%; top: 36%"><Waiting /></div>
+        </figure>
+        <h2>An answer in under 400 milliseconds.</h2>
+        <p>Every press shows something right away. What takes longer gets a drop that keeps you company.</p>
+      </div>
+      <div>
+        <figure class="states"><States /></figure>
+        <h2>Four states, never one.</h2>
+        <p>Empty, loading, wrong and done. A screen that only works on a good day isn’t finished.</p>
+      </div>
+      <div>
+        <figure class="with-pieces">
+          <dot-print data-name="behind" aria-hidden="true"><canvas></canvas></dot-print>
+          <div class="frame"><Frame /></div>
+        </figure>
+        <h2>Glass on the frame, never on the content.</h2>
+        <p>Menus and windows can shine. What you came to read stays flat and quiet.</p>
+      </div>
+    </section>
+
+    <section aria-label="The loop and the code">
+      <div class="solution under wide">
+        <h2>The AI does the repeating. <strong>I stay in the loop.</strong></h2>
+        <p>It answers questions before it designs and passes a checklist before it delivers. I look at what comes out. When something is off I change the rule, not only the screen.</p>
+        <figure>
+          <dot-print data-name="loop" role="img" aria-label="Five drops in a row: my taste, the rules, the pieces, the AI that builds the screen, and me again. A line goes back from the last to the first: when something is off, the rule changes."><canvas></canvas></dot-print>
+        </figure>
+      </div>
+      <div class="rules wide">
+        {
+          rules.map(({ name, rule, file, lines }) => (
+            <div class="solution">
+              <div>
+                <h2>{name}.</h2>
+                <p>{rule}</p>
+              </div>
+              <div>
+                <span class="label">{file}</span>
+                <pre tabindex="0"><code>{lines.map(({ text, key }) => [key ? <b>{text}</b> : text, '\n'])}</code></pre>
+              </div>
+            </div>
+          ))
+        }
+      </div>
+    </section>
+  </main>
+</Base>
+
+<script>
+  import '../../scripts/aqus-graphs';
+</script>

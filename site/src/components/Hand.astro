@@ -1,0 +1,39 @@
+---
+/**
+ * Openings, "how much": the same hole again and again, cut by a machine first and then by one hand. The amount doesn't
+ * change and neither does the repeating, but from there on every hole has the same shape of its own: Aqus's drop.
+ */
+const cell = 32;
+const height = cell * 3;
+const radius = cell * 0.4;
+/** Perfect circles, the columns where the hand comes in, and then the drop to the edge of the page. */
+const circles = 3;
+const turning = 6;
+
+/** The drop is Aqus's border radius, 42% 58% 63% 37% / 41% 44% 56% 59%. At 0 it is a circle. */
+function hole(x: number, y: number, share: number) {
+  const at = (percent: number) => (50 + (percent - 50) * share) * 0.02 * radius;
+  const [a, b, c, d] = [[42, 41], [58, 44], [63, 56], [37, 59]].map(([rx, ry]) => [at(rx!), at(ry!)]) as [number, number][];
+  const [left, right, top, bottom] = [x - radius, x + radius, y - radius, y + radius];
+  const arc = ([rx, ry]: [number, number], toX: number, toY: number) => `A${rx} ${ry} 0 0 1 ${toX} ${toY}`;
+  return [
+    `M${left} ${top + a![1]}`, arc(a!, left + a![0], top), `L${right - b![0]} ${top}`, arc(b!, right, top + b![1]),
+    `L${right} ${bottom - c![1]}`, arc(c!, right - c![0], bottom), `L${left + d![0]} ${bottom}`, arc(d!, left, bottom - d![1]), 'Z',
+  ].join('');
+}
+const columns = circles + turning;
+const holes = Array.from({ length: columns * 3 }, (_, n) => {
+  const column = Math.floor(n / 3);
+  return hole((column + 0.5) * cell, ((n % 3) + 0.5) * cell, Math.min(1, Math.max(0, (column - circles + 1) / turning)));
+});
+---
+
+<svg class="ornament" aria-hidden="true" width="100%" height={height} fill="var(--hole)">
+  <defs>
+    <pattern id="drop" x={columns * cell} width={cell} height={cell} patternUnits="userSpaceOnUse">
+      <path d={hole(cell / 2, cell / 2, 1)} />
+    </pattern>
+  </defs>
+  <path d={holes.join('')} />
+  <rect x={columns * cell} width="100%" height={height} fill="url(#drop)"></rect>
+</svg>

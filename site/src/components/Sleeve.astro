@@ -3,6 +3,8 @@
  * A low picture across the page with Agustín's Mii far away in it, after a record sleeve.
  * The still picture shows first, and stays if the live one can't run or the reader asked for less motion.
  */
+import listeningPhone from '../assets/listening/still-phone.webp';
+import listening from '../assets/listening/still.webp';
 import poolPhone from '../assets/pool/still-phone.webp';
 import pool from '../assets/pool/still.webp';
 import printPhone from '../assets/print/still-phone.webp';
@@ -11,11 +13,16 @@ import tunnelPhone from '../assets/tunnel/still-phone.webp';
 import tunnel from '../assets/tunnel/still.webp';
 
 interface Props {
-  scene: 'print' | 'tunnel' | 'pool';
+  scene: 'listening' | 'print' | 'tunnel' | 'pool';
 }
 
 const { scene } = Astro.props;
 const { wide, phone, alt } = {
+  listening: {
+    wide: listening,
+    phone: listeningPhone,
+    alt: "Agustín's Mii with the head back and the eyes closed, in large headphones, very close, printed in one blue ink on pale paper.",
+  },
   print: {
     wide: print,
     phone: printPhone,
@@ -43,7 +50,7 @@ const { wide, phone, alt } = {
 </div>
 
 <script>
-  const scenes = { print: () => import('../scripts/print'), tunnel: () => import('../scripts/tunnel'), pool: () => import('../scripts/pool') };
+  const scenes = { listening: () => import('../scripts/listening'), print: () => import('../scripts/print'), tunnel: () => import('../scripts/tunnel'), pool: () => import('../scripts/pool') };
   let leave: (() => void)[] = [];
 
   /** Starts the live picture when it is near. Returns how to stop it. */

@@ -2,10 +2,8 @@
  * The graphs on the other side of the Kine note, like X-ray films printed in dots. Each shows one thing Kine does, with
  * made-up data, and moves slowly. The colours are one light and one yellow.
  */
-import { clamp, dot, play } from './drawing';
-
-type Paint = (time: number) => void;
-type Graph = (pen: CanvasRenderingContext2D, width: number, height: number) => Paint;
+import { clamp, dot } from './drawing';
+import { define, type Graph } from './graph';
 
 const PAGE = '#1a0f33';
 const light = (share: number) => `rgba(217,194,255,${clamp(share)})`;
@@ -325,33 +323,4 @@ const chest: Graph = (pen, width, height) => {
 
 const graphs: Record<string, Graph> = { told, drive, style, versions, path, film: chest };
 
-class FilmGraph extends HTMLElement {
-  #stop?: () => void;
-
-  connectedCallback() {
-    const canvas = this.querySelector('canvas')!;
-    const pen = canvas.getContext('2d')!;
-    const scale = Math.min(devicePixelRatio, 2);
-    let draw: Paint | undefined;
-    const stop = play(this, {
-      still: 7.6,
-      sized: (width, height) => {
-        canvas.width = width * scale;
-        canvas.height = height * scale;
-        pen.setTransform(scale, 0, 0, scale, 0, 0);
-        draw = graphs[this.dataset.name!]!(pen, width, height);
-      },
-      paint(time) {
-        pen.clearRect(0, 0, canvas.width, canvas.height);
-        draw?.(time);
-      },
-    });
-    this.#stop = stop;
-  }
-
-  disconnectedCallback() {
-    this.#stop?.();
-  }
-}
-
-if (!customElements.get('film-graph')) customElements.define('film-graph', FilmGraph);
+define('film-graph', graphs, 7.6);

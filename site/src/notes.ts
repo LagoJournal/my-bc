@@ -1,7 +1,9 @@
 import type { ImageMetadata, MarkdownInstance } from 'astro';
+import towerBlue from './assets/aqus/tower-blue.webp';
 import columnViolet from './assets/kine/column-violet.jpg';
 import clock from './assets/photos/clock-reflection.jpg';
 import column from './assets/photos/column.jpg';
+import tower from './assets/photos/tower-shadow.jpg';
 import warehouse from './assets/photos/warehouse.jpg';
 import type { Subject } from './subjects';
 
@@ -15,7 +17,7 @@ export interface Note {
   topic: string;
   /** Title in two weights: regular, then bold. */
   title: [regular: string, bold: string];
-  ornament: 'holes' | 'panes' | 'houses' | 'fewer';
+  ornament: 'holes' | 'panes' | 'houses' | 'fewer' | 'hand';
   /** Decides the icon in the browser tab. */
   subject: Subject;
 }
@@ -31,10 +33,14 @@ export interface PublishedNote extends Note {
     photo: ImageMetadata;
     alt: string;
     position: string;
+    /** On phones, when the crop has to move. */
+    positionPhone?: string;
     /** The photo is too bright for white text. */
     bright?: boolean;
     /** The photo for the other side, made by hand. Without one, it's the photo's negative. */
     otherSide?: ImageMetadata;
+    /** That one is too bright for white text. */
+    otherSideBright?: boolean;
   };
   /** A sentence from the note, set large where it stands, and the words in bold. */
   large?: { sentence: string; bold: string };
@@ -45,7 +51,7 @@ export interface PublishedNote extends Note {
     page: string;
     code: string;
     /** The picture on the strip that leads there. */
-    scene: 'warehouse' | 'column';
+    scene: 'warehouse' | 'column' | 'bubble';
   };
 }
 
@@ -55,6 +61,36 @@ export interface NoteInProgress extends Note {
 }
 
 export const notes: (PublishedNote | NoteInProgress)[] = [
+  // A draft: the title and the text in ../aqus/README.md are placeholders until Agustín writes them.
+  {
+    status: 'published',
+    folder: 'aqus',
+    topic: 'Your style and AI',
+    title: ['Doing repetitive work', 'without losing your essence'],
+    written: 'January 2027',
+    accent: '#a3443c',
+    band: { background: '#c05f57', text: '#0d0706', hole: '#1f302f' },
+    ornament: 'hand',
+    subject: 'AI',
+    header: {
+      photo: tower,
+      alt: 'A tall red building cut diagonally by a deep shadow',
+      position: '50% 52%',
+      positionPhone: '14% 50%',
+      otherSide: towerBlue,
+      otherSideBright: true,
+    },
+    large: {
+      sentence: 'One sentence of the note goes here, set large in the red of the tower.',
+      bold: 'set large in the red of the tower',
+    },
+    build: {
+      name: ['', 'Aqus'],
+      page: '/aqus/how-its-built/',
+      code: 'https://github.com/LagoJournal/Aqus',
+      scene: 'bubble',
+    },
+  },
   // A draft: the title and the text in ../kine/README.md are placeholders until Agustín writes them.
   {
     status: 'published',
@@ -70,6 +106,7 @@ export const notes: (PublishedNote | NoteInProgress)[] = [
       photo: column,
       alt: 'A concrete column seen from below against a blue sky',
       position: '50% 60%',
+      positionPhone: '66% 60%',
       bright: true,
       otherSide: columnViolet,
     },
