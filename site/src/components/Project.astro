@@ -4,7 +4,11 @@
  * Agustín's Mii is a black shape in front of something from the note's photo, burnt out to light. When the reader
  * points at the strip, the Mii swings its tool: a wrench at the warehouse's round window, which turns like a gear, or a
  * reflex hammer at the column, which has become a spine.
+ * Aqus has no tool: the Mii is out of focus behind a live bubble of glass, drawn in scripts/bubble.ts.
  */
+import bubble from '../assets/aqus/bubble.webp';
+import behindGlass from '../assets/aqus/mii.webp';
+import windows from '../assets/aqus/wall.webp';
 import spine from '../assets/kine/spine.webp';
 import hammer from '../assets/kine/mii.webp';
 import grain from '../assets/project/grain.png';
@@ -18,15 +22,28 @@ interface Props {
 }
 
 const { build } = Astro.props;
-const { behind, mii } = { warehouse: { behind: round, mii: wrench }, column: { behind: spine, mii: hammer } }[build.scene];
+const scene = { warehouse: { behind: round, mii: wrench }, column: { behind: spine, mii: hammer }, bubble: undefined }[build.scene];
 ---
 
 <a class={`project project-${build.scene} wide`} href={build.page} style={`--grain: url(${grain.src})`}>
-  <span class="project-scene" aria-hidden="true">
-    <span class="project-window"><img src={behind.src} width={behind.width} height={behind.height} loading="lazy" alt="" /></span>
-    <span class="project-mii"><img src={mii.src} width={mii.width} height={mii.height} loading="lazy" alt="" /></span>
-  </span>
+  {
+    scene ? (
+      <span class="project-scene" aria-hidden="true">
+        <span class="project-window"><img src={scene.behind.src} width={scene.behind.width} height={scene.behind.height} loading="lazy" alt="" /></span>
+        <span class="project-mii"><img src={scene.mii.src} width={scene.mii.width} height={scene.mii.height} loading="lazy" alt="" /></span>
+      </span>
+    ) : (
+      <glass-bubble data-mii={behindGlass.src} data-windows={windows.src} aria-hidden="true">
+        <img src={bubble.src} width={bubble.width} height={bubble.height} loading="lazy" alt="" />
+        <canvas></canvas>
+      </glass-bubble>
+    )
+  }
   <span class="label">Project</span>
   <span class="project-name">{build.name[0]} <strong>{build.name[1]}</strong></span>
   <span class="project-go"><Arrow /></span>
 </a>
+
+<script>
+  import '../scripts/bubble';
+</script>

@@ -97,6 +97,7 @@ body ::-webkit-scrollbar-button:single-button:horizontal:increment:active { back
 .art-home { height: clamp(600px, 66.1vw, 1000px); background: var(--night); }
 .art-home > img { object-position: 26% 50%; }
 .art-note { height: clamp(620px, 58vw, 880px); background: #1b2429; }
+.art-note > img { object-position: var(--position); }
 @keyframes focus { from { filter: blur(18px) var(--film); transform: scale(1.04); } to { filter: blur(0) var(--film); transform: none; } }
 
 /* The two sides of a note: its photo as it is, or as its own negative */
@@ -207,6 +208,18 @@ punched-houses canvas { display: block; width: 100%; height: 100%; }
   .project-column:hover .project-go { box-shadow: 0 0 54px 6px rgba(238, 230, 255, .8), 0 0 150px 40px rgba(106, 69, 184, .9); }
 }
 @keyframes slide { from { transform: translateY(calc(-25 * var(--u))); } to { transform: translateY(calc(25 * var(--u))); } }
+/* Aqus's strip: no picture to swing, the bubble is live in its own canvas, with its own grain. */
+.project-bubble { background: #030c24; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.project-bubble::after { background: none; pointer-events: none; }
+.project-bubble .project-name { top: -.07em; font-size: clamp(56px, 6.67vw, 180px); letter-spacing: -.055em; }
+.project-bubble .project-go { background: #d3ecfc; color: #0a2358; box-shadow: 0 0 34px rgba(134, 191, 233, .5); }
+.project-bubble:is(:active, :focus-visible) .project-go { box-shadow: 0 0 54px 6px rgba(211, 236, 252, .8); }
+@media (hover: hover) { .project-bubble:hover .project-go { box-shadow: 0 0 54px 6px rgba(211, 236, 252, .8); } }
+glass-bubble, glass-bubble > * { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+glass-bubble img { object-fit: cover; object-position: 66% 50%; }
+glass-bubble canvas { opacity: 0; transition: opacity .6s; }
+glass-bubble.is-live canvas { opacity: 1; }
+
 /* A note: one column of text */
 .paper main { padding-top: clamp(40px, 6vw, 92px); padding-bottom: clamp(56px, 7vw, 104px); }
 .text { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 1.3em; font-size: clamp(19px, 1.45vw, 21px); line-height: 1.62; }
@@ -284,6 +297,49 @@ film-graph canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .portal { position: relative; padding: clamp(72px, 10vw, 190px) clamp(28px, 18vw, 420px); }
 .portal film-graph { position: absolute; inset: 0; height: 100%; }
 .portal img { position: relative; display: block; width: 100%; height: auto; border-radius: 16px; box-shadow: 0 0 70px 14px rgba(26, 15, 51, .9); }
+
+/* Aqus's other side: the blue of the solarised photo. The values of Aqus's own pieces are set here too. */
+.solar { --page-before: var(--paper); background: #86bfe9; color: #04183a; --accent: oklch(57% .2 255); --accent-hover: oklch(51% .22 255); --surface: oklch(96.5% .018 240); --surface-raised: oklch(98% .012 240); --skeleton-base: oklch(86% .04 245); --skeleton-shine: oklch(92% .03 245); }
+.solar :is(h1, h2) { font-family: inherit; }
+.solar .label, .solar .rules pre { color: #0c3c7c; }
+.solar .rules .solution b { color: #04183a; font-weight: 700; }
+.solar .solution p, .laws p { color: #082650; }
+.solar .art-bright, .solar .art-bright .label { color: #04183a; }
+.paper:has(.project-bubble) { --page-before: #86bfe9; }
+dot-print { display: block; position: relative; height: 290px; }
+dot-print canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+[data-name=projects] { height: 300px; }
+[data-name=large] { height: 520px; }
+[data-name=loop] { height: 320px; }
+.with-pieces { position: relative; }
+.with-pieces, .states, .frame, .colours { font-family: var(--font-ui); }
+.middle { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+.round > astro-island > div { position: absolute; }
+.round > astro-island > :nth-child(1) { left: 11%; top: 18%; }
+.round > astro-island > :nth-child(2) { left: 25%; top: 57%; scale: 1.9; transform-origin: 0 0; }
+.round > astro-island > :nth-child(3) { left: 77%; top: 13%; }
+.round > astro-island > :nth-child(4) { right: 3%; top: 48%; scale: 1.3; transform-origin: 100% 0; }
+.round > astro-island > :nth-child(5) { left: 12%; top: 79%; }
+.round > astro-island > :nth-child(6) { right: 3%; top: 71%; }
+.colours { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding-block: 8px 24px; background: radial-gradient(circle, #f6fcff 1.6px, transparent 2px) 0 calc(50% - 8px) / 9px 9px repeat-x; }
+.colours > div { position: relative; display: grid; justify-items: center; }
+.colours .label { position: absolute; top: calc(100% + 8px); white-space: nowrap; font-size: 12px; }
+.laws { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(64px, 6.7vw, 96px) clamp(32px, 4.4vw, 64px); padding-top: clamp(20px, 3vw, 44px); font-size: clamp(18px, 1.4vw, 20px); line-height: 1.6; }
+.laws > .under { grid-column: 1 / -1; }
+.laws > .under p { margin-top: 20px; }
+.laws h2 { letter-spacing: -.025em; }
+.laws figure { margin: 0 0 26px; overflow: hidden; }
+.laws > :not(.under) h2 { font-size: clamp(24px, 2.1vw, 30px); font-weight: 700; line-height: 1.25; }
+.laws > :not(.under) p { margin-top: 10px; max-width: 30em; text-wrap: pretty; }
+.states, .frame { font-size: 14px; line-height: 1.5; }
+.states p, .frame p { margin: 6px 0 0 !important; color: var(--text-muted) !important; }
+.states { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(138px, auto); gap: 14px 24px; }
+.states > :nth-child(-n + 2) { display: grid; align-content: center; }
+.lines { display: grid; gap: 10px; }
+.frame { position: absolute; inset: 40px 40px 0; display: grid; grid-template-rows: 62px 1fr; gap: 24px; }
+.menu { display: flex; align-items: center; gap: 26px; height: 62px; padding: 0 18px 0 22px; font-weight: 600; }
+.menu strong { margin-right: auto; font: 700 20px var(--font-display); }
+.frame > :last-child { border-bottom-left-radius: 0 !important; border-bottom-right-radius: 0 !important; }
 /* Here both titles take two lines. */
 @media (min-width: 1582px) and (max-width: 2117px) {
   .note:has(punched-houses) { --line: 0px; --gap: 50px; }
@@ -305,6 +361,22 @@ film-graph canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
   .project-go { width: clamp(44px, 13vw, 52px); }
   .project-column .project-name { font-size: clamp(40px, 12vw, 52px); }
   .project-column .project-scene { --u: calc(var(--high) / 140); left: 64%; }
+  .project-bubble .project-name { font-size: 40px; }
+  [data-name=projects] { height: 240px; }
+  [data-name=large] { height: 330px; }
+  [data-name=loop] { height: 640px; }
+  .round > astro-island { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 22px 30px; padding-top: 22px; }
+  .round > astro-island > div { position: static; scale: none !important; }
+  .colours { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 44px 12px; background: none; padding-bottom: 30px; }
+  .colours > :first-child { grid-column: 1 / -1; }
+  .laws { grid-template-columns: minmax(0, 1fr); }
+  .states { gap: 12px; grid-auto-rows: auto; }
+  .frame { inset: 28px 14px 0; }
+  .menu { gap: 14px; padding: 0 14px; font-size: 13px; }
+  .colours > :not(:first-child) > :first-child { width: 100% !important; height: auto !important; aspect-ratio: 1; }
+  /* The title lies over the building here, so the building fades into the page. */
+  .solar .art-note { background: #86bfe9; }
+  .solar .art-note > img { -webkit-mask-image: linear-gradient(#000 38%, rgba(0, 0, 0, .28) 62%); mask-image: linear-gradient(#000 38%, rgba(0, 0, 0, .28) 62%); }
   .solution { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .solution figure { margin-top: 16px; }
   .solution figure:has([data-name=style]) figcaption span:last-child { display: none; }
@@ -313,7 +385,7 @@ film-graph canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
   [data-name=versions] { height: 340px; }
   [data-name=path] { height: 520px; }
   .rules .solution pre { font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
-  .art-two > img { object-position: 66% 60% !important; }
+  .art-note > img { object-position: var(--position-phone); }
   .note:has(punched-houses) { --line: 0px; --gap: 34px; }
   .facts { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 14px; }
   .cells > * { padding: 10px 14px 11px; font-size: 16px; }

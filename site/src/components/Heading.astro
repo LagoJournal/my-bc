@@ -10,20 +10,19 @@ interface Props {
 }
 
 const { note, minutes } = Astro.props;
-const { photo, alt, position, bright, otherSide } = note.header;
+const { photo, alt, position, positionPhone = position, bright, otherSide, otherSideBright } = note.header;
 /** With a photo for each side, the one that leaves stays under the one that arrives. */
 const [shown, leaving] = otherSide && !minutes ? [otherSide, photo] : [photo, otherSide];
 ---
 
-<header class:list={['art art-note', { 'art-two': otherSide, 'art-bright': bright && minutes }]}>
-  {leaving && <img class="leaving" src={leaving.src} width={leaving.width} height={leaving.height} alt="" style={`object-position: ${position}`} />}
+<header class:list={['art art-note', { 'art-two': otherSide, 'art-bright': minutes ? bright : otherSideBright }]} style={`--position: ${position}; --position-phone: ${positionPhone}`}>
+  {leaving && <img class="leaving" src={leaving.src} width={leaving.width} height={leaving.height} alt="" />}
   <img
     src={shown.src}
     width={shown.width}
     height={shown.height}
     alt={alt}
     fetchpriority="high"
-    style={`object-position: ${position}`}
   />
   <Nav />
   <div class="heading wide">

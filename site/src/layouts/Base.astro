@@ -9,8 +9,8 @@ import '../styles.css';
 interface Props {
   title: string;
   description: string;
-  /** Page colour: night for the home, paper for a note, negative or violet for a note's other side. */
-  tone: 'night' | 'paper' | 'negative' | 'violet';
+  /** Page colour: night for the home, paper for a note, negative, violet or solar for a note's other side. */
+  tone: 'night' | 'paper' | 'negative' | 'violet' | 'solar';
   /** The Mii in the browser tab. */
   icon: Icon;
 }
@@ -28,7 +28,7 @@ const home = tone === 'night';
     <meta name="description" content={description} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <meta name="theme-color" content={{ night: '#17282e', paper: '#1b2429', negative: '#0f2b33', violet: '#1a0f33' }[tone]} />
+    <meta name="theme-color" content={{ night: '#17282e', paper: '#1b2429', negative: '#0f2b33', violet: '#1a0f33', solar: '#86bfe9' }[tone]} />
     <link rel="icon" href={`/icons/${icon}.ico`} sizes="16x16 32x32 48x48" />
     <link rel="icon" href={`/icons/${icon}-192.png`} type="image/png" sizes="192x192" />
     <link rel="apple-touch-icon" href={`/icons/${icon}-180.png`} />
@@ -39,7 +39,7 @@ const home = tone === 'night';
     </script>
     <ClientRouter />
   </head>
-  <body class={tone === 'violet' ? 'negative violet' : tone}>
+  <body class={['violet', 'solar'].includes(tone) ? `negative ${tone}` : tone}>
     <slot />
     <footer class="foot wide">
       <p>Notes by Agustín</p>
